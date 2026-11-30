@@ -1,0 +1,24 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #324F63
+skinparam arrowColor #354954
+skinparam rectangleBorderColor #48606C
+title Caricamento dell’archivio e gestione delle aule
+actor "Addetto alle aule" as Addetto
+rectangle "Sistema di prenotazione delle aule" {
+  usecase "UC1\nCaricamento dell’archivio" as UC1
+  usecase "UC2\nInserimento di un’aula" as UC2
+  usecase "UC3\nModifica di un’aula" as UC3
+  usecase "UC4\nEliminazione di un’aula" as UC4
+  usecase "UC5\nConsultazione e ricerca delle aule" as UC5
+}
+Addetto -- UC1
+Addetto -- UC2
+Addetto -- UC3
+Addetto -- UC4
+Addetto -- UC5
+@enduml

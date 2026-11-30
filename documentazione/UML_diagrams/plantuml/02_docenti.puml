@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #324F63
+skinparam arrowColor #354954
+skinparam rectangleBorderColor #48606C
+title Gestione dei docenti
+actor "Addetto alle aule" as Addetto
+rectangle "Sistema di prenotazione delle aule" {
+  usecase "UC6\nInserimento di un docente" as UC6
+  usecase "UC7\nModifica di un docente" as UC7
+  usecase "UC8\nEliminazione di un docente" as UC8
+  usecase "UC9\nConsultazione e ricerca dei docenti" as UC9
+}
+Addetto -- UC6
+Addetto -- UC7
+Addetto -- UC8
+Addetto -- UC9
+@enduml

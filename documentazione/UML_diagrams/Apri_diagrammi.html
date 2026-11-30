@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagrammi dei casi d’uso | Prenotazione Aule</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1c3342;background:white;font:1rem/1.5 Arial,sans-serif}main{max-width:1020px;margin:auto;padding:30px clamp(16px,4vw,50px) 40px}h1,h2{line-height:1.2}h1{margin:.2em 0 .3em;font-size:clamp(1.8rem,4vw,2.65rem)}header{border-bottom:2px solid #415d70;padding-bottom:1em}header p{margin:.3em 0}.name{font-weight:600;color:#415d70}section{margin:2.2em 0}h2{font-size:1.3rem}figure{margin:0}img{display:block;max-width:100%;height:auto}figcaption{max-width:84ch;color:#354956;margin:.65em 0} @media print{section{break-inside:avoid}main{padding:0}h2{break-after:avoid}}
+</style></head>
+<body><main><header><p class="name">Prenotazione Aule</p><h1>Diagrammi dei casi d’uso</h1>
+<p>Il rettangolo delimita il sistema. Gli ovali rappresentano i casi d’uso e le linee continue indicano la partecipazione dell’Addetto alle aule.</p></header>
+<section aria-labelledby="vista_01_avvio_aule"><h2 id="vista_01_avvio_aule">Caricamento dell’archivio e gestione delle aule</h2>
+<figure><img src="figure/01_avvio_aule.svg" alt="Caricamento dell’archivio e gestione delle aule. Diagramma dei casi d’uso."><figcaption>All’avvio, il sistema rende disponibile l’archivio (UC1). L’Addetto può quindi inserire, modificare, eliminare e consultare le aule (UC2–UC5).</figcaption></figure></section>
+<section aria-labelledby="vista_02_docenti"><h2 id="vista_02_docenti">Gestione dei docenti</h2>
+<figure><img src="figure/02_docenti.svg" alt="Gestione dei docenti. Diagramma dei casi d’uso."><figcaption>L’Addetto registra, modifica, elimina e cerca i docenti. Il docente comunica la propria richiesta attraverso canali esterni e l’Addetto opera sull’applicazione.</figcaption></figure></section>
+<section aria-labelledby="vista_03_disponibilita_consultazione_cancellazione"><h2 id="vista_03_disponibilita_consultazione_cancellazione">Disponibilità, consultazione e cancellazione</h2>
+<figure><img src="figure/03_disponibilita_consultazione_cancellazione.svg" alt="Disponibilità, consultazione e cancellazione. Diagramma dei casi d’uso."><figcaption>UC10 ricerca le aule libere per data e fascia oraria. Dal risultato l’Addetto può avviare UC11 o UC12, come previsto dal flusso 5b di UC10. Dall’elenco delle prenotazioni può chiedere la cancellazione della sola prenotazione selezionata (UC14), oppure di un’occorrenza futura insieme alle successive della stessa serie (UC15).</figcaption></figure></section>
+<section aria-labelledby="vista_04_prenotazioni_conflitti"><h2 id="vista_04_prenotazioni_conflitti">Inserimento, modifica e risoluzione dei conflitti</h2>
+<figure><img src="figure/04_prenotazioni_conflitti.svg" alt="Inserimento, modifica e risoluzione dei conflitti. Diagramma dei casi d’uso."><figcaption>Le frecce tratteggiate partono da UC17 e puntano ai tre casi d’uso che estende. Il punto di estensione «Conflitto rilevato» corrisponde al passo 5 di UC11, al passo 6 di UC12 e al passo 5 di UC16. Per una serie ricorrente, le alternative accettate sono provvisorie fino alla risoluzione di tutte le date in conflitto.</figcaption></figure></section>
+</main></body></html>

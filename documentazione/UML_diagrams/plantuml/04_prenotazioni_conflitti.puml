@@ -1,0 +1,24 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #324F63
+skinparam arrowColor #354954
+skinparam rectangleBorderColor #48606C
+title Inserimento, modifica e risoluzione dei conflitti
+actor "Addetto alle aule" as Addetto
+rectangle "Sistema di prenotazione delle aule" {
+  usecase "UC11\nInserimento di una\nprenotazione singola" as UC11
+  usecase "UC12\nInserimento di una\nprenotazione ricorrente" as UC12
+  usecase "UC16\nModifica di una\nprenotazione futura" as UC16
+  usecase "UC17\nRisoluzione di un conflitto\ntramite alternative" as UC17
+}
+Addetto -- UC11
+Addetto -- UC12
+Addetto -- UC16
+UC17 ..> UC11 : <<extend>>
+UC17 ..> UC12 : <<extend>>
+UC17 ..> UC16 : <<extend>>
+@enduml

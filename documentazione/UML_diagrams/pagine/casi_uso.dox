@@ -1,0 +1,26 @@
+/**
+ * \mainpage Diagrammi dei casi d’uso
+ *
+ * Le quattro viste descrivono lo stesso sistema. Il rettangolo delimita l’applicazione, gli ovali rappresentano i casi d’uso e le linee continue indicano la partecipazione dell’Addetto.
+ *
+ * \section vista_01_avvio_aule Caricamento dell’archivio e gestione delle aule
+ * All’avvio, il sistema rende disponibile l’archivio (UC1). L’Addetto può quindi inserire, modificare, eliminare e consultare le aule (UC2–UC5).
+ *
+ * \image html 01_avvio_aule.svg
+ *
+ * \section vista_02_docenti Gestione dei docenti
+ * L’Addetto registra, modifica, elimina e cerca i docenti. Il docente comunica la propria richiesta attraverso canali esterni e l’Addetto opera sull’applicazione.
+ *
+ * \image html 02_docenti.svg
+ *
+ * \section vista_03_disponibilita_consultazione_cancellazione Disponibilità, consultazione e cancellazione
+ * UC10 ricerca le aule libere per data e fascia oraria. Dal risultato l’Addetto può avviare UC11 o UC12, come previsto dal flusso 5b di UC10. Dall’elenco delle prenotazioni può chiedere la cancellazione della sola prenotazione selezionata (UC14), oppure di un’occorrenza futura insieme alle successive della stessa serie (UC15).
+ *
+ * \image html 03_disponibilita_consultazione_cancellazione.svg
+ *
+ * \section vista_04_prenotazioni_conflitti Inserimento, modifica e risoluzione dei conflitti
+ * Le frecce tratteggiate partono da UC17 e puntano ai tre casi d’uso che estende. Il punto di estensione «Conflitto rilevato» corrisponde al passo 5 di UC11, al passo 6 di UC12 e al passo 5 di UC16. Per una serie ricorrente, le alternative accettate sono provvisorie fino alla risoluzione di tutte le date in conflitto.
+ *
+ * \image html 04_prenotazioni_conflitti.svg
+ *
+ */
