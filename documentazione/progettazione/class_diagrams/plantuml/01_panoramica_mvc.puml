@@ -1,0 +1,81 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title Panoramica MVC
+
+package "prenotazioneaule" as pkg_root {
+  class App
+  package "view" as pkg_view {
+    package "finestre" as pkg_finestre {
+      class VistaPrincipale
+      class VistaAule
+      class VistaDocenti
+      class VistaPrenotazioni
+    }
+    package "dialoghi" as pkg_dialoghi {
+      class FormAula
+      class FormDocente
+      class FormPrenotazione
+      class DialogoConflitto
+    }
+  }
+  package "controller" as pkg_controller {
+    class ControllerPrincipale
+    class ControllerAule
+    class ControllerDocenti
+    class ControllerPrenotazioni
+  }
+  package "model" as pkg_model {
+    class Archivio
+    class PersistenzaSuFile
+    interface Persistenza
+    class CalcolatoreAlternative
+    class Configurazione
+    class LettoreConfigurazione
+    class GestoreAule
+    class GestoreDocenti
+    class GestorePrenotazioni
+    class Aula
+    class Docente
+    class Prenotazione
+  }
+}
+
+pkg_root.App ..> pkg_root.pkg_model.LettoreConfigurazione : crea
+pkg_root.App ..> pkg_root.pkg_model.PersistenzaSuFile : crea
+pkg_root.App ..> pkg_root.pkg_controller.ControllerPrincipale : crea
+pkg_root.pkg_controller.ControllerPrincipale *--> "1" pkg_root.pkg_controller.ControllerAule
+pkg_root.pkg_controller.ControllerAule --> "1" pkg_root.pkg_model.Archivio
+pkg_root.pkg_controller.ControllerPrincipale *--> "1" pkg_root.pkg_controller.ControllerDocenti
+pkg_root.pkg_controller.ControllerDocenti --> "1" pkg_root.pkg_model.Archivio
+pkg_root.pkg_controller.ControllerPrincipale *--> "1" pkg_root.pkg_controller.ControllerPrenotazioni
+pkg_root.pkg_controller.ControllerPrenotazioni --> "1" pkg_root.pkg_model.Archivio
+pkg_root.pkg_view.pkg_finestre.VistaPrincipale *--> "1" pkg_root.pkg_view.pkg_finestre.VistaAule
+pkg_root.pkg_view.pkg_finestre.VistaPrincipale *--> "1" pkg_root.pkg_view.pkg_finestre.VistaDocenti
+pkg_root.pkg_view.pkg_finestre.VistaPrincipale *--> "1" pkg_root.pkg_view.pkg_finestre.VistaPrenotazioni
+pkg_root.pkg_model.GestoreAule o--> "*" pkg_root.pkg_model.Aula
+pkg_root.pkg_model.GestoreDocenti o--> "*" pkg_root.pkg_model.Docente
+pkg_root.pkg_model.GestorePrenotazioni o--> "*" pkg_root.pkg_model.Prenotazione
+pkg_root.pkg_model.Prenotazione --> "1" pkg_root.pkg_model.Aula
+pkg_root.pkg_model.Prenotazione --> "1" pkg_root.pkg_model.Docente
+pkg_root.pkg_model.PersistenzaSuFile ..|> pkg_root.pkg_model.Persistenza
+pkg_root.pkg_model.Archivio --> "1" pkg_root.pkg_model.Persistenza : persistenza
+pkg_root.pkg_model.LettoreConfigurazione ..> pkg_root.pkg_model.Configurazione : crea
+pkg_root.pkg_model.Archivio *--> "1" pkg_root.pkg_model.GestoreAule
+pkg_root.pkg_model.Archivio *--> "1" pkg_root.pkg_model.GestoreDocenti
+pkg_root.pkg_model.Archivio *--> "1" pkg_root.pkg_model.GestorePrenotazioni
+pkg_root.pkg_model.Archivio *--> "1" pkg_root.pkg_model.CalcolatoreAlternative
+pkg_root.pkg_model.CalcolatoreAlternative --> "1" pkg_root.pkg_model.GestoreAule
+pkg_root.pkg_model.CalcolatoreAlternative --> "1" pkg_root.pkg_model.GestorePrenotazioni
+pkg_root.pkg_model.CalcolatoreAlternative --> "1" pkg_root.pkg_model.Configurazione
+pkg_root.pkg_controller ..> pkg_root.pkg_view : usa le viste
+pkg_root.pkg_view ..> pkg_root.pkg_model : legge le entità
+@enduml

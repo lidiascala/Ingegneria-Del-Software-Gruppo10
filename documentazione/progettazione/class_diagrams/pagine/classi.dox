@@ -1,0 +1,90 @@
+/**
+ * @mainpage Prenotazione Aule — Diagrammi delle classi
+ * 
+ * @section tavola1 1. Panoramica MVC
+ * 
+ * @image html 01_panoramica_mvc.svg "Panoramica MVC" width=100%
+ * 
+ * 
+ * @par Package radice, sottopackage view e aggregazioni
+ * App e i sottopackage controller, model, view.finestre e view.dialoghi appartengono al package radice prenotazioneaule (nessun default package).
+ * I tre gestori usano l’aggregazione (◇) verso Aula, Docente e Prenotazione in coerenza con la Tavola 2; all’avvio App crea anche LettoreConfigurazione.
+ * 
+ * @section tavola2 2. Model — Entità e gestori
+ * 
+ * @image html 02_entita_e_gestori.svg "Model — Entità e gestori" width=100%
+ * 
+ * 
+ * @par Entità e identità · FI7, FI17, FI18
+ * Ogni prenotazione ha un’aula e un docente. I nuovi costruttori package-private
+ * con id: UUID permettono a copiaProfonda(), sostituisci() e carica() di preservare
+ * lo stesso identificatore {readOnly} anche dopo cambio di e-mail o di orario.
+ * 
+ * @par Intervalli e serie · FI17–FI18, FI20–FI22
+ * Due fasce 10:00–11:00 e 11:00–12:00 sono compatibili. Conclusa se adesso ≥ fine.
+ * In modifica si preservano ID, serie e termine; l’occorrenza può spostarsi entro il
+ * termine della serie. Per le cancellazioni successive vale l’inizio aggiornato.
+ * 
+ * @par Validazione dei dati · ED1, ED2, ED5.2
+ * Codice aula alfanumerico, non vuoto, immutabile e univoco ignorando le maiuscole.
+ * Nomi e cognomi obbligatori. In modifica il dominio e-mail si ricontrolla solo se
+ * l’indirizzo cambia. getDominiAmmessi restituisce un insieme non modificabile.
+ * 
+ * @section tavola3 3. Model — Archivio, persistenza, configurazione, conflitti e alternative
+ * 
+ * @image html 03_archivio_e_persistenza.svg "Model — Archivio, persistenza, configurazione, conflitti e alternative" width=100%
+ * 
+ * 
+ * @par Copia profonda e ripristino · FI26.3–FI26.4
+ * Archivio fotografa prima della mutazione. copiaProfonda() duplica aule e docenti, poi ricollega le prenotazioni alle copie per chiave conservando gli ID.
+ * In caso di errore ripristina() riporta in memoria il grafo precedente; il successo viene confermato all’Addetto solo a salvataggio completato.
+ * 
+ * @par File danneggiato, scrittura atomica e configurazione · FI26.2, FI19, NF8
+ * Solo proseguiDopoDanno() attiva backupDanneggiatoPendente: prima del primo salva() si completa la copia di backup dell’originale. Scrittura su file
+ * temporaneo e sostituzione atomica proteggono il file valido. CalcolatoreAlternative consulta Configurazione (1) e la causa di Conflitto.
+ * 
+ * @section tavola4 4. Model — Eccezioni
+ * 
+ * @image html 04_eccezioni.svg "Model — Eccezioni" width=100%
+ * 
+ * 
+ * @par Errori propagati da Archivio
+ * I comandi di scrittura propagano DatiNonValidiException, ElementoNonTrovatoException o PersistenzaException.
+ * EliminazioneNonConsentitaException indica quante prenotazioni in corso o future bloccano l’eliminazione.
+ * Propagano inoltre SovrapposizioneException (inserimento singolo/ricorrente e modifica) con i conflitti rilevati.
+ * 
+ * @par Caricamento e validazione
+ * carica() distingue ArchivioDanneggiatoException dagli altri errori di persistenza. Tutti e tre i gestori
+ * lanciano ElementoNonTrovatoException su modifica o rimozione di un elemento assente. Il controller
+ * traduce gli errori in messaggi comprensibili per l’Addetto (NF9.2).
+ * 
+ * @section tavola5 5. Controller
+ * 
+ * @image html 05_controller.svg "Controller" width=100%
+ * 
+ * 
+ * @par Aggiornamento al cambio area · IU2
+ * La vista segnala l’area attiva al controller principale tramite Consumer<Area>.
+ * Il controller dell’area ricarica tabella e opzioni, riapplica i criteri attivi e
+ * ripristina la selezione solo se l’elemento è ancora presente nell’elenco.
+ * 
+ * @par Serie e conflitti · FI13.2, FI19.3
+ * Prima si mostrano tutte le date in conflitto, poi si valuta un’alternativa per
+ * data in ordine cronologico. Le scelte restano provvisorie: un solo inserisciSerie
+ * al termine. Un annullamento scarta tutta la serie.
+ * 
+ * @section tavola6 6. View — Finestre e dialoghi
+ * 
+ * @image html 06_view.svg "View — Finestre e dialoghi" width=100%
+ * 
+ * 
+ * @par Validazione dei form a finestra aperta · IU3, IU8–IU9, IU14, IU16, IU21.1
+ * I form eseguono solo controlli sintattici live per abilitare Conferma. setOnConferma(BooleanSupplier)
+ * delega al Controller la verifica su Archivio prima di chiudere il dialogo, conservando i dati su errore.
+ * mostraDateInConflitto è spostato in FormPrenotazione per restare aperto anche in caso di serie annullata.
+ * 
+ * @par Basso accoppiamento e ripristino filtri · IU2, IU19, IU19.1, NF12
+ * chiediConferma e chiediTipoCancellazioneSerie eliminano il flag booleano (Control coupling) e il passaggio
+ * dell’intera Prenotazione (Stamp coupling). ripristinaFiltri preserva i filtri al cambio area (IU2).
+ * La vista segnala errori di formato prima dei getter tipizzati; mostraErroreCampo resta per IU13/IU21.2.
+ */

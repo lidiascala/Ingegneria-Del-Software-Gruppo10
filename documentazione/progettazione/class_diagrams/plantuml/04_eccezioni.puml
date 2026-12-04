@@ -1,0 +1,75 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title Model — Eccezioni
+
+interface Persistenza
+
+class Archivio
+
+class GestorePrenotazioni
+
+class GestoreDocenti
+
+class GestoreAule
+
+class ArchivioDanneggiatoException {
+  +ArchivioDanneggiatoException(messaggio: String, causa: Throwable)
+}
+
+class PersistenzaException {
+  +PersistenzaException(messaggio: String, causa: Throwable)
+}
+
+class ElementoNonTrovatoException {
+  +ElementoNonTrovatoException(chiave: String)
+}
+
+class EliminazioneNonConsentitaException {
+  -numeroPrenotazioni : int
+  +EliminazioneNonConsentitaException( numeroPrenotazioni: int)
+  +getNumeroPrenotazioni() : int
+}
+
+class SovrapposizioneException {
+  +SovrapposizioneException(conflitti: List<Conflitto>)
+  +getConflitti() : List<Conflitto>
+}
+
+class DatiNonValidiException {
+  -campo : String
+  +DatiNonValidiException(campo: String, motivo: String)
+  +getCampo() : String
+}
+
+class Exception
+
+class Conflitto
+
+Persistenza ..> ArchivioDanneggiatoException : lancia
+Persistenza ..> PersistenzaException : lancia
+Archivio ..> ElementoNonTrovatoException : lancia
+Archivio ..> EliminazioneNonConsentitaException : lancia
+GestorePrenotazioni ..> ElementoNonTrovatoException : lancia
+GestorePrenotazioni ..> SovrapposizioneException : lancia
+GestorePrenotazioni ..> DatiNonValidiException : lancia
+GestoreDocenti ..> ElementoNonTrovatoException : lancia
+GestoreDocenti ..> DatiNonValidiException : lancia
+GestoreAule ..> ElementoNonTrovatoException : lancia
+GestoreAule ..> DatiNonValidiException : lancia
+ArchivioDanneggiatoException --|> PersistenzaException
+PersistenzaException --|> Exception
+ElementoNonTrovatoException --|> Exception
+EliminazioneNonConsentitaException --|> Exception
+SovrapposizioneException --|> Exception
+DatiNonValidiException --|> Exception
+SovrapposizioneException --> "1..*" Conflitto : conflitti
+@enduml

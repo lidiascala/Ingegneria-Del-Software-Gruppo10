@@ -1,0 +1,117 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title Model — Archivio, persistenza, configurazione, conflitti e alternative
+
+class Archivio {
+  -backupDanneggiatoPendente : boolean
+  +Archivio(persistenza: Persistenza, configurazione: Configurazione, orologio: Clock)
+  +carica() : void
+  +inizializzaVuoto() : void
+  +getAule() : GestoreAule
+  +getDocenti() : GestoreDocenti
+  +getPrenotazioni() : GestorePrenotazioni
+  +inserisciAula(aula: Aula) : void
+  +modificaAula(codice: String, nome: String, edificio: String, piano: int, capienza: int) : void
+  +eliminaAula(codice: String) : void
+  +inserisciDocente(docente: Docente) : void
+  +modificaDocente(emailAttuale: String, nome: String, cognome: String, nuovaEmail: String) : void
+  +eliminaDocente(email: String) : void
+  +inserisciPrenotazione(p: Prenotazione) : void
+  +inserisciSerie(occorrenze: List<Prenotazione>) : void
+  +modificaPrenotazione(originale: Prenotazione, nuova: Prenotazione) : void
+  +cancellaPrenotazione(p: Prenotazione) : void
+  +cancellaOccorrenzaESuccessive(occorrenza: Prenotazione) : int
+  +calcolaAlternative(richiesta: Prenotazione, conflittoData: Conflitto, esclusa: Prenotazione [0..1]) : List<Prenotazione>
+  -salvaORipristina(precedente: DatiArchivio) : void
+  -fotografa() : DatiArchivio
+  -ripristina(precedente: DatiArchivio) : void
+  +proseguiDopoDanno() : void
+}
+
+class PersistenzaSuFile {
+  -percorso : String
+  +PersistenzaSuFile(percorso: String)
+  +esiste() : boolean
+  +carica() : DatiArchivio
+  +salva(dati: DatiArchivio) : void
+  +conservaCopiaDanneggiata() : void
+}
+
+interface Persistenza {
+  +esiste() : boolean
+  +carica() : DatiArchivio
+  +salva(dati: DatiArchivio) : void
+  +conservaCopiaDanneggiata() : void
+}
+
+class LettoreConfigurazione {
+  -avvisi : List<String>
+  +leggi(percorso: String) : Configurazione
+  +getAvvisi() : List<String>
+}
+
+class CalcolatoreAlternative {
+  +CalcolatoreAlternative(aule: GestoreAule, prenotazioni: GestorePrenotazioni, configurazione: Configurazione)
+  +calcola(richiesta: Prenotazione, conflittoData: Conflitto, esclusa: Prenotazione [0..1]) : List<Prenotazione>
+  -aulaAlternativa(richiesta: Prenotazione, esclusa: Prenotazione [0..1]) : Prenotazione [0..1]
+  -fasciaAlternativa(richiesta: Prenotazione, esclusa: Prenotazione [0..1]) : Prenotazione [0..1]
+}
+
+class DatiArchivio {
+  -aule : List<Aula>
+  -docenti : List<Docente>
+  -prenotazioni : List<Prenotazione>
+  +DatiArchivio(aule: List<Aula>, docenti: List<Docente>, prenotazioni: List<Prenotazione>)
+  +getAule() : List<Aula>
+  +getDocenti() : List<Docente>
+  +getPrenotazioni() : List<Prenotazione>
+  +copiaProfonda() : DatiArchivio
+}
+
+class Configurazione
+
+class GestoreDocenti
+
+class GestoreAule
+
+class GestorePrenotazioni
+
+class Conflitto {
+  -data : LocalDate
+  -prenotazioniInConflitto : List<Prenotazione>
+  +Conflitto(causa: CausaConflitto, data: LocalDate, prenotazioniInConflitto: List<Prenotazione>)
+  +getCausa() : CausaConflitto
+  +getData() : LocalDate
+  +getPrenotazioniInConflitto() : List<Prenotazione>
+}
+
+enum CausaConflitto {
+  AULA_OCCUPATA
+  DOCENTE_IMPEGNATO
+  ENTRAMBI
+}
+
+PersistenzaSuFile ..|> Persistenza
+Archivio --> "1" Persistenza : persistenza
+LettoreConfigurazione ..> Configurazione : crea
+Archivio *--> "1" GestoreAule
+Archivio *--> "1" GestoreDocenti
+Archivio *--> "1" GestorePrenotazioni
+Archivio *--> "1" CalcolatoreAlternative
+CalcolatoreAlternative --> "1" GestoreAule
+CalcolatoreAlternative --> "1" GestorePrenotazioni
+CalcolatoreAlternative --> "1" Configurazione
+Persistenza ..> DatiArchivio
+GestorePrenotazioni ..> Conflitto : crea
+CalcolatoreAlternative ..> Conflitto : valuta la causa
+Conflitto --> "1" CausaConflitto : causa
+@enduml

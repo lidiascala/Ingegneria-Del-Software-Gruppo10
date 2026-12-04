@@ -1,0 +1,11 @@
+DOXYFILE_ENCODING = UTF-8
+PROJECT_NAME = "Prenotazione Aule - Diagrammi delle classi"
+OUTPUT_LANGUAGE = Italian
+OUTPUT_DIRECTORY = build
+INPUT = pagine/classi.dox
+FILE_PATTERNS = *.dox
+IMAGE_PATH = figure
+GENERATE_HTML = YES
+GENERATE_LATEX = NO
+HTML_OUTPUT = html
+HAVE_DOT = NO

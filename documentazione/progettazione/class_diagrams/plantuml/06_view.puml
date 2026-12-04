@@ -1,0 +1,147 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title View — Finestre e dialoghi
+
+package "view.finestre" as pkg_finestre {
+  class VistaPrincipale {
+    +getVistaAule() : VistaAule
+    +getVistaDocenti() : VistaDocenti
+    +getVistaPrenotazioni() : VistaPrenotazioni
+    +mostra() : void
+    +mostraAvviso(messaggio: String) : void
+    +chiediSeProseguireConArchivioVuoto(messaggio: String) : boolean
+    +chiudi() : void
+    +setOnCambioArea(azione: Consumer<Area>) : void
+  }
+  class VistaAule {
+    +mostraAule(aule: List<Aula>) : void
+    +getCriterioRicerca() : String
+    +getTestoRicerca() : String
+    +getAulaSelezionata() : Aula [0..1]
+    +mostraMessaggio(messaggio: String) : void
+    +mostraErrore(messaggio: String) : void
+    +chiediConferma(messaggio: String) : boolean
+    +setOnCerca(azione: Runnable) : void
+    +setOnRimuoviCriterio(azione: Runnable) : void
+    +setOnInserisci(azione: Runnable) : void
+    +setOnModifica(azione: Runnable) : void
+    +setOnElimina(azione: Runnable) : void
+    +ripristinaSelezione(codice: String [0..1]) : void
+  }
+  class VistaDocenti {
+    +mostraDocenti(docenti: List<Docente>) : void
+    +getCriterioRicerca() : String
+    +getTestoRicerca() : String
+    +getDocenteSelezionato() : Docente [0..1]
+    +mostraMessaggio(messaggio: String) : void
+    +mostraErrore(messaggio: String) : void
+    +chiediConferma(messaggio: String) : boolean
+    +setOnCerca(azione: Runnable) : void
+    +setOnRimuoviCriterio(azione: Runnable) : void
+    +setOnInserisci(azione: Runnable) : void
+    +setOnModifica(azione: Runnable) : void
+    +setOnElimina(azione: Runnable) : void
+    +ripristinaSelezione(id: UUID [0..1]) : void
+  }
+  class VistaPrenotazioni {
+    +mostraPrenotazioni(prenotazioni: List<Prenotazione>) : void
+    +mostraAuleDisponibili(aule: List<Aula>) : void
+    +setElenchiFiltri(aule: List<Aula>, docenti: List<Docente>) : void
+    +getFiltroAula() : Aula [0..1]
+    +getFiltroDocente() : Docente [0..1]
+    +getDataRicerca() : LocalDate
+    +getInizioRicerca() : LocalTime
+    +getFineRicerca() : LocalTime
+    +getCapienzaMinimaRicerca() : Integer [0..1]
+    +getPrenotazioneSelezionata() : Prenotazione [0..1]
+    +getAulaDisponibileSelezionata() : Aula [0..1]
+    +chiediConferma(messaggio: String) : boolean
+    +chiediTipoCancellazioneSerie(messaggio: String, totaleDaCancellare: int) : SceltaCancellazione
+    +mostraMessaggio(messaggio: String) : void
+    +mostraErrore(messaggio: String) : void
+    +setOnFiltra(azione: Runnable) : void
+    +setOnRimuoviFiltri(azione: Runnable) : void
+    +setOnCercaDisponibili(azione: Runnable) : void
+    +setOnPrenotaDaDisponibilita(azione: Runnable) : void
+    +setOnInserisci(azione: Runnable) : void
+    +setOnModifica(azione: Runnable) : void
+    +setOnCancella(azione: Runnable) : void
+    +ripristinaSelezione(id: UUID [0..1]) : void
+    +ripristinaFiltri(aula: Aula [0..1], docente: Docente [0..1]) : void
+    +mostraErroreCampo(campo: String, messaggio: String) : void
+  }
+  enum Area {
+    AULE
+    DOCENTI
+    PRENOTAZIONI
+  }
+  enum SceltaCancellazione {
+    ANNULLA
+    SOLO_OCCORRENZA
+    OCCORRENZA_E_SUCCESSIVE
+  }
+}
+
+package "view.dialoghi" as pkg_dialoghi {
+  class FormAula {
+    +FormAula()
+    +FormAula(aula: Aula)
+    +mostra() : boolean
+    +setOnConferma(verifica: BooleanSupplier) : void
+    +getCodice() : String
+    +getNome() : String
+    +getEdificio() : String
+    +getPiano() : int
+    +getCapienza() : int
+    +mostraErroreCampo(campo: String, messaggio: String) : void
+  }
+  class FormDocente {
+    +FormDocente()
+    +FormDocente(docente: Docente)
+    +mostra() : boolean
+    +setOnConferma(verifica: BooleanSupplier) : void
+    +getEmail() : String
+    +getNome() : String
+    +getCognome() : String
+    +mostraErroreCampo(campo: String, messaggio: String) : void
+  }
+  class FormPrenotazione {
+    +FormPrenotazione(aule: List<Aula>, docenti: List<Docente>)
+    +FormPrenotazione(aule: List<Aula>, docenti: List<Docente>, daModificare: Prenotazione)
+    +precompilaDisponibilita(aula: Aula, data: LocalDate, inizio: LocalTime, fine: LocalTime) : void
+    +mostra() : boolean
+    +setOnConferma(verifica: BooleanSupplier) : void
+    +getAula() : Aula
+    +getDocente() : Docente
+    +getTipo() : TipoAttivita
+    +getDenominazione() : String
+    +getPartecipanti() : int
+    +getData() : LocalDate
+    +getOraInizio() : LocalTime
+    +getOraFine() : LocalTime
+    +isRicorrente() : boolean
+    +getDataTermine() : LocalDate [0..1]
+    +mostraDateInConflitto(conflitti: List<Conflitto>) : void
+    +mostraErroreCampo(campo: String, messaggio: String) : void
+  }
+  class DialogoConflitto {
+    +DialogoConflitto(conflittoData: Conflitto, alternative: List<Prenotazione>)
+    +mostra() : Prenotazione [0..1]
+  }
+}
+
+pkg_finestre.VistaPrincipale *--> "1" pkg_finestre.VistaAule
+pkg_finestre.VistaPrincipale *--> "1" pkg_finestre.VistaDocenti
+pkg_finestre.VistaPrincipale *--> "1" pkg_finestre.VistaPrenotazioni
+pkg_finestre.VistaPrincipale ..> pkg_finestre.Area
+pkg_finestre.VistaPrenotazioni ..> pkg_finestre.SceltaCancellazione
+@enduml

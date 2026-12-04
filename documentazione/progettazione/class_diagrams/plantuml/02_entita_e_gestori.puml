@@ -1,0 +1,169 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title Model — Entità e gestori
+
+class Prenotazione {
+  -denominazione : String
+  -partecipanti : int
+  -data : LocalDate
+  -oraInizio : LocalTime
+  -oraFine : LocalTime
+  -idSerie : String [0..1]
+  -dataTermineSerie : LocalDate [0..1]
+  -id : UUID {readOnly}
+  +Prenotazione(aula: Aula, docente: Docente, tipo: TipoAttivita, denominazione: String, partecipanti: int, data: LocalDate, oraInizio: LocalTime, oraFine: LocalTime)
+  ~Prenotazione(id: UUID, aula: Aula, docente: Docente, tipo: TipoAttivita, denominazione: String, partecipanti: int, data: LocalDate, oraInizio: LocalTime, oraFine: LocalTime)
+  +getAula() : Aula
+  +getDocente() : Docente
+  +getTipo() : TipoAttivita
+  +getDenominazione() : String
+  +getPartecipanti() : int
+  +getData() : LocalDate
+  +getOraInizio() : LocalTime
+  +getOraFine() : LocalTime
+  +getIdSerie() : String [0..1]
+  +getDataTermineSerie() : LocalDate [0..1]
+  +getInizio() : LocalDateTime
+  +getFine() : LocalDateTime
+  +isOccorrenza() : boolean
+  +isIniziata(adesso: LocalDateTime) : boolean
+  +siSovrapponeA(altra: Prenotazione) : boolean
+  +conNuoviOrari(data: LocalDate, inizio: LocalTime, fine: LocalTime) : Prenotazione
+  +conAula(aula: Aula) : Prenotazione
+  ~setSerie(idSerie: String, dataTermine: LocalDate) : void
+  +compareTo(altra: Prenotazione) : int
+  +isConclusa(adesso: LocalDateTime) : boolean
+  +getId() : UUID
+}
+
+class GestorePrenotazioni {
+  -orologio : Clock
+  ~inserisci(p: Prenotazione) : void
+  ~inserisciTutte(occorrenze: List<Prenotazione>) : void
+  ~sostituisci(originale: Prenotazione, nuova: Prenotazione) : void
+  ~rimuovi(p: Prenotazione) : void
+  ~rimuoviOccorrenzaESuccessive(occorrenza: Prenotazione) : int
+  ~rimuoviConcluse(aula: Aula) : void
+  ~rimuoviConcluse(docente: Docente) : void
+  ~valida(p: Prenotazione) : void
+  +verificaConflitti(p: Prenotazione, esclusa: Prenotazione [0..1]) : List<Conflitto>
+  +generaOccorrenze(prima: Prenotazione, dataTermine: LocalDate) : List<Prenotazione>
+  +contaOccorrenzeDaRimuovere(occorrenza: Prenotazione) : int
+  +contaNonConcluse(aula: Aula) : int
+  +contaNonConcluse(docente: Docente) : int
+  +maxPartecipantiNonConcluse(aula: Aula) : int
+  +getElenco() : List<Prenotazione>
+  +filtra(aula: Aula, docente: Docente) : List<Prenotazione>
+  +auleDisponibili(aule: List<Aula>, data: LocalDate, inizio: LocalTime, fine: LocalTime, capienzaMinima: Integer) : List<Aula>
+  +adesso() : LocalDateTime
+  +conflittiSerie(occorrenze: List<Prenotazione>) : List<Conflitto>
+  ~ripristina(prenotazioni: List<Prenotazione>) : void
+}
+
+class GestoreAule {
+  ~inserisci(aula: Aula) : void
+  ~modifica(codice: String, nome: String, edificio: String, piano: int, capienza: int) : void
+  ~rimuovi(codice: String) : Aula
+  +trova(codice: String) : Aula
+  +getElenco() : List<Aula>
+  +cercaPerNome(testo: String) : List<Aula>
+  +cercaPerCodice(testo: String) : List<Aula>
+  +cercaPerCapienzaMinima(capienza: int) : List<Aula>
+  -validaDati(codice: String, nome: String, edificio: String, capienza: int) : void
+  ~ripristina(aule: List<Aula>) : void
+}
+
+class GestoreDocenti {
+  ~inserisci(docente: Docente) : void
+  ~modifica(emailAttuale: String, nome: String, cognome: String, nuovaEmail: String) : void
+  ~rimuovi(email: String) : Docente
+  +trova(email: String) : Docente
+  +getElenco() : List<Docente>
+  +cercaPerCognome(testo: String) : List<Docente>
+  +cercaPerEmail(testo: String) : List<Docente>
+  -validaEmail(email: String) : void
+  -validaDati(nome: String, cognome: String) : void
+  ~ripristina(docenti: List<Docente>) : void
+}
+
+interface Comparable<T> {
+  +compareTo(altro: T) : int
+}
+
+class Aula {
+  -codice : String
+  -nome : String
+  -edificio : String
+  -piano : int
+  -capienza : int
+  +Aula(codice: String, nome: String, edificio: String, piano: int, capienza: int)
+  +getCodice() : String
+  +getNome() : String
+  +getEdificio() : String
+  +getPiano() : int
+  +getCapienza() : int
+  ~setNome(nome: String) : void
+  ~setEdificio(edificio: String) : void
+  ~setPiano(piano: int) : void
+  ~setCapienza(capienza: int) : void
+  +compareTo(altra: Aula) : int
+}
+
+enum TipoAttivita {
+  LEZIONE
+  ESAME
+  SEMINARIO
+  ALTRO
+}
+
+class Docente {
+  -email : String
+  -nome : String
+  -cognome : String
+  -id : UUID {readOnly}
+  +Docente(email: String, nome: String, cognome: String)
+  ~Docente(id: UUID, email: String, nome: String, cognome: String)
+  +getEmail() : String
+  +getNome() : String
+  +getCognome() : String
+  ~setEmail(email: String) : void
+  ~setNome(nome: String) : void
+  ~setCognome(cognome: String) : void
+  +compareTo(altro: Docente) : int
+  +getId() : UUID
+}
+
+class Configurazione {
+  -orarioMinimo : LocalTime
+  -orarioMassimo : LocalTime
+  -dominiAmmessi : Set<String>
+  +Configurazione(orarioMinimo: LocalTime, orarioMassimo: LocalTime, dominiAmmessi: Set<String>)
+  {static} +predefinita() : Configurazione
+  +getOrarioMinimo() : LocalTime
+  +getOrarioMassimo() : LocalTime
+  +isFasciaAmmessa(inizio: LocalTime, fine: LocalTime) : boolean
+  +isDominioAmmesso(email: String) : boolean
+  +getDominiAmmessi() : Set<String>
+}
+
+GestoreAule o--> "*" Aula : aule
+GestoreDocenti o--> "*" Docente : docenti
+GestorePrenotazioni o--> "*" Prenotazione : prenotazioni
+Prenotazione "0..*" --> "1" Aula : aula
+Prenotazione "0..*" --> "1" Docente : responsabile
+Prenotazione --> TipoAttivita : tipo
+GestorePrenotazioni --> "1" Configurazione : configurazione
+GestoreDocenti --> "1" Configurazione : configurazione
+Aula ..|> Comparable
+Docente ..|> Comparable
+Prenotazione ..|> Comparable
+@enduml

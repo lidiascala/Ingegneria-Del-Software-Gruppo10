@@ -1,0 +1,102 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageStyle folder
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+hide empty members
+title Controller
+
+class LettoreConfigurazione
+
+class PersistenzaSuFile
+
+class App {
+  {static} +main(args: String[]) : void
+}
+
+class ControllerPrincipale {
+  -avvisiConfigurazione : List<String>
+  +ControllerPrincipale(archivio: Archivio, vista: VistaPrincipale, avvisiConfigurazione: List<String>)
+  +avvia() : void
+  -caricaArchivio() : void
+  -onCambioArea(area: Area) : void
+}
+
+class VistaPrincipale
+
+class ControllerAule {
+  +ControllerAule(archivio: Archivio, vista: VistaAule)
+  +aggiornaElenco() : void
+  -onCerca() : void
+  -onRimuoviCriterio() : void
+  -onInserisci() : void
+  -onModifica() : void
+  -onElimina() : void
+}
+
+class ControllerDocenti {
+  +ControllerDocenti(archivio: Archivio, vista: VistaDocenti)
+  +aggiornaElenco() : void
+  -onCerca() : void
+  -onRimuoviCriterio() : void
+  -onInserisci() : void
+  -onModifica() : void
+  -onElimina() : void
+}
+
+class ControllerPrenotazioni {
+  +ControllerPrenotazioni(archivio: Archivio, vista: VistaPrenotazioni)
+  +aggiornaElenco() : void
+  -onFiltra() : void
+  -onRimuoviFiltri() : void
+  -onCercaDisponibili() : void
+  -onPrenotaDaDisponibilita() : void
+  -onInserisci() : void
+  -onModifica() : void
+  -onCancella() : void
+  -risolviConflitto(richiesta: Prenotazione, conflittoData: Conflitto, esclusa: Prenotazione [0..1]) : Prenotazione [0..1]
+  -onInserisciSerie(prima: Prenotazione, termine: LocalDate) : void
+}
+
+class VistaAule
+
+class FormAula
+
+class Archivio
+
+class VistaDocenti
+
+class FormDocente
+
+class VistaPrenotazioni
+
+class FormPrenotazione
+
+class DialogoConflitto
+
+App ..> LettoreConfigurazione : crea
+App ..> PersistenzaSuFile : crea
+App ..> ControllerPrincipale : crea
+App ..> Archivio : crea
+App ..> VistaPrincipale : crea
+ControllerPrincipale *--> "1" ControllerAule
+ControllerAule --> "1" Archivio : archivio
+ControllerAule --> "1" VistaAule : vista
+ControllerAule ..> FormAula : crea
+ControllerPrincipale *--> "1" ControllerDocenti
+ControllerDocenti --> "1" Archivio : archivio
+ControllerDocenti --> "1" VistaDocenti : vista
+ControllerDocenti ..> FormDocente : crea
+ControllerPrincipale *--> "1" ControllerPrenotazioni
+ControllerPrenotazioni --> "1" Archivio : archivio
+ControllerPrenotazioni --> "1" VistaPrenotazioni : vista
+ControllerPrenotazioni ..> FormPrenotazione : crea
+ControllerPrincipale --> "1" Archivio : archivio
+ControllerPrincipale --> "1" VistaPrincipale : vista
+ControllerPrenotazioni ..> DialogoConflitto : crea
+@enduml
