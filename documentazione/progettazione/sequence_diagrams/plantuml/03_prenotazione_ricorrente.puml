@@ -1,0 +1,109 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 27
+skinparam BoxPadding 12
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor #E8E7F1
+  ParticipantBorderColor #505064
+  LifeLineBorderColor #575766
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #292936
+  GroupHeaderFontSize 16
+  GroupFontSize 16
+  MessageAlign center
+}
+skinparam NoteBackgroundColor #FFF9DC
+actor "Addetto" as addetto
+participant ":FormPrenotazione" as formprenotazione
+participant ":VistaPrenotazioni" as vistaprenotazioni
+participant ":ControllerPrenotazioni" as controllerprenotazioni
+participant ":DialogoConflitto" as dialogoconflitto
+participant ":Archivio" as archivio
+participant ":GestorePrenotazioni" as gestoreprenotazioni
+participant ":Persistenza" as persistenza
+addetto -> formprenotazione : imposta ricorrenza, dataTermine e conferma
+activate formprenotazione
+formprenotazione -> controllerprenotazioni : onInserisciSerie(prima, termine)
+activate controllerprenotazioni
+controllerprenotazioni -> archivio : getPrenotazioni()
+activate archivio
+archivio --> controllerprenotazioni : gestore
+deactivate archivio
+controllerprenotazioni -> gestoreprenotazioni : generaOccorrenze(prima, termine)
+activate gestoreprenotazioni
+gestoreprenotazioni --> controllerprenotazioni : occorrenze
+deactivate gestoreprenotazioni
+controllerprenotazioni -> gestoreprenotazioni : conflittiSerie(occorrenze)
+activate gestoreprenotazioni
+gestoreprenotazioni --> controllerprenotazioni : conflitti
+deactivate gestoreprenotazioni
+opt almeno una data in conflitto (!conflitti.isEmpty())
+controllerprenotazioni -> formprenotazione : mostraDateInConflitto(conflitti)
+loop per ogni data in conflitto (ordine cronologico, fino ad annullamento)
+controllerprenotazioni -> archivio : calcolaAlternative(occorrenza, conflittoData, null)
+activate archivio
+archivio --> controllerprenotazioni : alternative
+deactivate archivio
+controllerprenotazioni -> dialogoconflitto : mostra()
+activate dialogoconflitto
+addetto -> dialogoconflitto : sceglie un'alternativa oppure annulla
+dialogoconflitto --> controllerprenotazioni : scelta : Prenotazione (0..1)
+deactivate dialogoconflitto
+alt alternativa accettata (scelta != null)
+note over controllerprenotazioni : Sostituisce l'occorrenza nella lista provvisoria
+else annullamento o nessuna alternativa (scelta == null)
+note over controllerprenotazioni : Scarta l'intera lista e interrompe il ciclo
+controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Serie non registrata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+end
+end
+opt nessun conflitto iniziale o tutte le date risolte
+controllerprenotazioni -> archivio : inserisciSerie(occorrenze)
+activate archivio
+archivio -> archivio : fotografa()
+archivio -> gestoreprenotazioni : inserisciTutte(occorrenze)
+activate gestoreprenotazioni
+note over gestoreprenotazioni : Valida la serie completa (inclusi conflitti fra occorrenze)
+alt insieme definitivo valido
+gestoreprenotazioni --> archivio : inserite in memoria
+archivio -> persistenza : salva(dati)
+activate persistenza
+alt salvataggio riuscito
+persistenza --> archivio : ok
+archivio --> controllerprenotazioni : esito positivo
+controllerprenotazioni --> formprenotazione : true (chiude il form)
+controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Serie registrata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni -> controllerprenotazioni : aggiornaElenco()
+else salvataggio fallito
+persistenza --> archivio : «throw» PersistenzaException
+deactivate persistenza
+archivio -> archivio : ripristina(precedente)
+archivio --> controllerprenotazioni : «throw» PersistenzaException
+controllerprenotazioni -> vistaprenotazioni : mostraErrore("Serie non salvata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+else validazione finale fallita
+gestoreprenotazioni --> archivio : «throw» DatiNonValidi / SovrapposizioneException
+deactivate gestoreprenotazioni
+archivio --> controllerprenotazioni : propaga eccezione
+deactivate archivio
+controllerprenotazioni -> vistaprenotazioni : mostraErrore(messaggio)
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+end
+deactivate formprenotazione
+deactivate controllerprenotazioni
+@enduml

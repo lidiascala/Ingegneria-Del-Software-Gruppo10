@@ -1,0 +1,14 @@
+DOXYFILE_ENCODING = UTF-8
+PROJECT_NAME = "Prenotazione Aule - Diagrammi di sequenza"
+OUTPUT_LANGUAGE = Italian
+OUTPUT_DIRECTORY = build
+INPUT = pagine/sequenze.dox
+FILE_PATTERNS = *.dox
+IMAGE_PATH = figure
+GENERATE_HTML = YES
+GENERATE_LATEX = NO
+HTML_OUTPUT = html
+HAVE_DOT = NO
+HTML_EXTRA_STYLESHEET = pagine/diagrammi.css
+HTML_EXTRA_FILES = Apri_diagrammi.html
+SEARCHENGINE = NO

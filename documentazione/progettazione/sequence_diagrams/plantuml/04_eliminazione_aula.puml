@@ -1,0 +1,102 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 27
+skinparam BoxPadding 12
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor #E8E7F1
+  ParticipantBorderColor #505064
+  LifeLineBorderColor #575766
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #292936
+  GroupHeaderFontSize 16
+  GroupFontSize 16
+  MessageAlign center
+}
+skinparam NoteBackgroundColor #FFF9DC
+actor "Addetto" as addetto
+participant ":VistaAule" as vistaaule
+participant ":ControllerAule" as controlleraule
+participant ":Archivio" as archivio
+participant ":GestoreAule" as gestoreaule
+participant ":GestorePrenotazioni" as gestoreprenotazioni
+participant ":Persistenza" as persistenza
+addetto -> vistaaule : seleziona un'aula e preme «Elimina»
+activate vistaaule
+vistaaule -> controlleraule : onElimina()
+activate controlleraule
+controlleraule -> vistaaule : getAulaSelezionata()
+vistaaule --> controlleraule : aula
+deactivate vistaaule
+controlleraule -> archivio : getPrenotazioni()
+activate archivio
+archivio --> controlleraule : gestorePrenotazioni
+deactivate archivio
+controlleraule -> gestoreprenotazioni : contaNonConcluse(aula)
+activate gestoreprenotazioni
+gestoreprenotazioni --> controlleraule : n : int
+deactivate gestoreprenotazioni
+alt prenotazioni attive (n > 0)
+controlleraule -> vistaaule : mostraErrore("Eliminazione bloccata: " + n + " prenotazioni")
+activate vistaaule
+deactivate vistaaule
+else nessuna prenotazione non conclusa (n == 0)
+controlleraule -> vistaaule : chiediConferma(messaggio)
+activate vistaaule
+addetto -> vistaaule : conferma oppure annulla
+vistaaule --> controlleraule : confermato : boolean
+deactivate vistaaule
+opt l'Addetto conferma (confermato)
+controlleraule -> archivio : eliminaAula(codice)
+activate archivio
+archivio -> gestoreaule : trova(codice)
+activate gestoreaule
+gestoreaule --> archivio : aula
+deactivate gestoreaule
+archivio -> gestoreprenotazioni : contaNonConcluse(aula)
+activate gestoreprenotazioni
+gestoreprenotazioni --> archivio : conteggio : int
+deactivate gestoreprenotazioni
+alt conteggio aggiornato == 0
+archivio -> archivio : fotografa()
+archivio -> gestoreaule : rimuovi(codice)
+activate gestoreaule
+gestoreaule --> archivio : aula
+deactivate gestoreaule
+archivio -> gestoreprenotazioni : rimuoviConcluse(aula)
+activate gestoreprenotazioni
+gestoreprenotazioni --> archivio : ok
+deactivate gestoreprenotazioni
+archivio -> archivio : salvaORipristina(precedente)
+archivio -> persistenza : salva(dati)
+activate persistenza
+alt salvataggio riuscito
+persistenza --> archivio : ok
+archivio --> controlleraule : esito positivo
+controlleraule -> vistaaule : mostraMessaggio("Aula eliminata")
+activate vistaaule
+deactivate vistaaule
+controlleraule -> controlleraule : aggiornaElenco()
+else salvataggio fallito
+persistenza --> archivio : «throw» PersistenzaException
+deactivate persistenza
+archivio -> archivio : ripristina(precedente)
+archivio --> controlleraule : «throw» PersistenzaException
+controlleraule -> vistaaule : mostraErrore("Eliminazione non salvata")
+activate vistaaule
+deactivate vistaaule
+end
+else conteggio aggiornato > 0
+archivio --> controlleraule : «throw» EliminazioneNonConsentitaException(conteggio)
+deactivate archivio
+controlleraule -> vistaaule : mostraErrore(messaggio)
+activate vistaaule
+deactivate vistaaule
+end
+end
+end
+deactivate controlleraule
+@enduml

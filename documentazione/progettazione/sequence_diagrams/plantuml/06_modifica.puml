@@ -1,0 +1,90 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 27
+skinparam BoxPadding 12
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor #E8E7F1
+  ParticipantBorderColor #505064
+  LifeLineBorderColor #575766
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #292936
+  GroupHeaderFontSize 16
+  GroupFontSize 16
+  MessageAlign center
+}
+skinparam NoteBackgroundColor #FFF9DC
+actor "Addetto" as addetto
+participant ":FormPrenotazione" as formprenotazione
+participant ":VistaPrenotazioni" as vistaprenotazioni
+participant ":ControllerPrenotazioni" as controllerprenotazioni
+participant "originale : Prenotazione" as originale
+participant ":Archivio" as archivio
+participant ":GestorePrenotazioni" as gestoreprenotazioni
+addetto -> vistaprenotazioni : seleziona una prenotazione e preme «Modifica»
+activate vistaprenotazioni
+vistaprenotazioni -> controllerprenotazioni : onModifica()
+activate controllerprenotazioni
+controllerprenotazioni -> vistaprenotazioni : getPrenotazioneSelezionata()
+vistaprenotazioni --> controllerprenotazioni : originale
+deactivate vistaprenotazioni
+controllerprenotazioni -> archivio : getPrenotazioni()
+activate archivio
+archivio --> controllerprenotazioni : gestorePrenotazioni
+deactivate archivio
+controllerprenotazioni -> gestoreprenotazioni : adesso()
+activate gestoreprenotazioni
+gestoreprenotazioni --> controllerprenotazioni : istanteCorrente
+deactivate gestoreprenotazioni
+controllerprenotazioni -> originale : isIniziata(istanteCorrente)
+activate originale
+originale --> controllerprenotazioni : iniziata : boolean
+deactivate originale
+alt prenotazione già iniziata (iniziata)
+controllerprenotazioni -> vistaprenotazioni : mostraErrore("Prenotazione già iniziata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+else prenotazione futura (!iniziata)
+controllerprenotazioni -> formprenotazione : mostra() — precompilato con originale
+activate formprenotazione
+addetto -> formprenotazione : modifica i campi e preme «Conferma»
+formprenotazione -> controllerprenotazioni : verifica conferma (via setOnConferma)
+loop primo tentativo o alternativa accettata
+controllerprenotazioni -> archivio : modificaPrenotazione(originale, nuova)
+activate archivio
+archivio -> archivio : fotografa()
+archivio -> gestoreprenotazioni : sostituisci(originale, nuova)
+activate gestoreprenotazioni
+note over gestoreprenotazioni : Ricontrolla che originale sia futuro e preserva id ed eventuale serie
+gestoreprenotazioni -> gestoreprenotazioni : valida(nuova)
+gestoreprenotazioni -> gestoreprenotazioni : verificaConflitti(nuova, originale)
+alt proposta valida e nessun conflitto
+gestoreprenotazioni --> archivio : sostituita in memoria
+archivio -> archivio : salvaORipristina(precedente)
+archivio --> controllerprenotazioni : esito positivo (salvataggio riuscito)
+controllerprenotazioni --> formprenotazione : true (chiude il form)
+controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Prenotazione modificata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni -> controllerprenotazioni : aggiornaElenco()
+else conflitto rilevato
+gestoreprenotazioni --> archivio : «throw» SovrapposizioneException(conflitti)
+deactivate gestoreprenotazioni
+archivio --> controllerprenotazioni : «throw» SovrapposizioneException(conflitti)
+deactivate archivio
+controllerprenotazioni -> controllerprenotazioni : risolviConflitto(nuova, conflittoData, originale)
+alt alternativa accettata (scelta != null)
+note over controllerprenotazioni : nuova = scelta (ritenta la modifica sullo stesso originale)
+else annullamento o nessuna alternativa (scelta == null)
+note over controllerprenotazioni : Il ciclo termina; la prenotazione originale resta valida
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+end
+end
+end
+deactivate formprenotazione
+deactivate controllerprenotazioni
+@enduml

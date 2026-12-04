@@ -1,0 +1,57 @@
+/**
+@mainpage Prenotazione Aule — Diagrammi di sequenza
+
+@section seq1 1. Avvio e caricamento dell'archivio (UC1)
+
+App carica configurazione e avvisi da :LettoreConfigurazione, costruisce i componenti e avvia :ControllerPrincipale. Il caricamento interroga l'interfaccia :Persistenza (DIP) e gestisce file assente, file integro o file danneggiato (proseguiDopoDanno / chiudi).
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#01_avvio">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 01_avvio.svg
+
+@section seq2 2. Prenotazione singola con conflitto e salvataggio (UC11, UC17)
+
+Alla conferma del form (setOnConferma), :Archivio fotografa lo stato e delega a :GestorePrenotazioni. Senza conflitti salva su :Persistenza (con rollback su errore); in caso di conflitto propone alternative tramite :CalcolatoreAlternative e :DialogoConflitto, mantenendo i dati nel form fino al completamento.
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#02_prenotazione_singola">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 02_prenotazione_singola.svg
+
+@section seq3 3. Prenotazione ricorrente con conflitti (UC12, UC17)
+
+:ControllerPrenotazioni accede a :GestorePrenotazioni tramite archivio.getPrenotazioni(), individua tutti i conflitti e li mostra su :FormPrenotazione (mostraDateInConflitto). Le alternative restano provvisorie; solo a risoluzione completata Archivio.inserisciSerie() valida e salva in un'unica operazione atomica.
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#03_prenotazione_ricorrente">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 03_prenotazione_ricorrente.svg
+
+@section seq4 4. Eliminazione di un'aula (UC4)
+
+:ControllerAule verifica le prenotazioni non concluse tramite archivio.getPrenotazioni() prima di chiedere conferma (IU5). Alla conferma :Archivio ripete il controllo, fotografa lo stato, rimuove aula e prenotazioni concluse e salva su :Persistenza con rollback su errore. L'eliminazione di un docente (UC8) segue lo stesso schema.
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#04_eliminazione_aula">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 04_eliminazione_aula.svg
+
+@section seq5 5. Cancellazione di prenotazioni (UC14, UC15)
+
+Distinzione v3 priva di flag di controllo: per un'occorrenza futura di serie il controller calcola il totale e invoca chiediTipoCancellazioneSerie(messaggio, totale); per una prenotazione singola o già iniziata invoca chiediConferma(messaggio).
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#05_cancellazione">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 05_cancellazione.svg
+
+@section seq6 6. Modifica di una prenotazione futura (UC16, UC17)
+
+Verificato che originale sia futuro, il controller apre :FormPrenotazione precompilato. Alla conferma :Archivio fotografa lo stato e delega a sostituisci() (preservando UUID e serie); su conflitto invoca risolviConflitto() e ritenta sullo stesso originale.
+
+@htmlonly
+<p><a href="Apri_diagrammi.html#06_modifica">Apri la tavola e regola lo zoom</a></p>
+@endhtmlonly
+@image html 06_modifica.svg
+*/

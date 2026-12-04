@@ -1,0 +1,91 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 27
+skinparam BoxPadding 12
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor #E8E7F1
+  ParticipantBorderColor #505064
+  LifeLineBorderColor #575766
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #292936
+  GroupHeaderFontSize 16
+  GroupFontSize 16
+  MessageAlign center
+}
+skinparam NoteBackgroundColor #FFF9DC
+actor "Addetto" as addetto
+participant "App" as app
+participant ":LettoreConfigurazione" as lettoreconfigurazione
+participant ":ControllerPrincipale" as controllerprincipale
+participant ":VistaPrincipale" as vistaprincipale
+participant ":Archivio" as archivio
+participant ":Persistenza" as persistenza
+addetto -> app : main(args)
+activate app
+app -> lettoreconfigurazione : leggi(percorsoConfigurazione)
+activate lettoreconfigurazione
+lettoreconfigurazione --> app : configurazione
+deactivate lettoreconfigurazione
+app -> lettoreconfigurazione : getAvvisi()
+activate lettoreconfigurazione
+lettoreconfigurazione --> app : avvisi
+deactivate lettoreconfigurazione
+note over app,controllerprincipale : App crea PersistenzaSuFile (:Persistenza), Archivio,\nVistaPrincipale e ControllerPrincipale
+app -> controllerprincipale : avvia()
+activate controllerprincipale
+loop per ogni messaggio in avvisi
+controllerprincipale -> vistaprincipale : mostraAvviso(messaggio)
+activate vistaprincipale
+deactivate vistaprincipale
+end
+controllerprincipale -> archivio : carica()
+activate archivio
+archivio -> persistenza : esiste()
+activate persistenza
+persistenza --> archivio : esiste : boolean
+deactivate persistenza
+alt file assente (!esiste)
+archivio -> archivio : inizializzaVuoto()
+archivio --> controllerprincipale : archivio vuoto pronto
+else file presente (esiste)
+archivio -> persistenza : carica()
+activate persistenza
+alt file integro
+persistenza --> archivio : dati : DatiArchivio
+archivio -> archivio : ripristina(dati)
+archivio --> controllerprincipale : archivio caricato
+else file danneggiato o illeggibile
+persistenza --> archivio : «throw» ArchivioDanneggiatoException
+deactivate persistenza
+archivio --> controllerprincipale : «throw» ArchivioDanneggiatoException
+deactivate archivio
+controllerprincipale -> vistaprincipale : chiediSeProseguireConArchivioVuoto(messaggio)
+activate vistaprincipale
+addetto -> vistaprincipale : sceglie prosegui o chiudi
+vistaprincipale --> controllerprincipale : prosegui : boolean
+deactivate vistaprincipale
+alt prosegui (true)
+controllerprincipale -> archivio : proseguiDopoDanno()
+activate archivio
+note over archivio : Inizializza vuoto e predispone il backup\ndel file corrotto prima del primo salvataggio
+archivio --> controllerprincipale : ok
+deactivate archivio
+else chiudi (false)
+controllerprincipale -> vistaprincipale : chiudi()
+activate vistaprincipale
+deactivate vistaprincipale
+end
+end
+end
+opt avvio riuscito
+controllerprincipale -> vistaprincipale : mostra()
+activate vistaprincipale
+deactivate vistaprincipale
+end
+deactivate app
+deactivate controllerprincipale
+@enduml

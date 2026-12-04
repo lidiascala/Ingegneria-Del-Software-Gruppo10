@@ -1,0 +1,93 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 27
+skinparam BoxPadding 12
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor #E8E7F1
+  ParticipantBorderColor #505064
+  LifeLineBorderColor #575766
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #292936
+  GroupHeaderFontSize 16
+  GroupFontSize 16
+  MessageAlign center
+}
+skinparam NoteBackgroundColor #FFF9DC
+actor "Addetto" as addetto
+participant ":FormPrenotazione" as formprenotazione
+participant ":VistaPrenotazioni" as vistaprenotazioni
+participant ":ControllerPrenotazioni" as controllerprenotazioni
+participant ":DialogoConflitto" as dialogoconflitto
+participant ":Archivio" as archivio
+participant ":GestorePrenotazioni" as gestoreprenotazioni
+participant ":CalcolatoreAlternative" as calcolatorealternative
+participant ":Persistenza" as persistenza
+addetto -> formprenotazione : compila i campi e preme «Conferma»
+activate formprenotazione
+formprenotazione -> controllerprenotazioni : verifica conferma (via setOnConferma)
+activate controllerprenotazioni
+loop primo tentativo o alternativa accettata
+controllerprenotazioni -> archivio : inserisciPrenotazione(richiesta)
+activate archivio
+archivio -> archivio : fotografa()
+archivio -> gestoreprenotazioni : inserisci(richiesta)
+activate gestoreprenotazioni
+gestoreprenotazioni -> gestoreprenotazioni : valida(richiesta)
+gestoreprenotazioni -> gestoreprenotazioni : verificaConflitti(richiesta, null)
+alt dati validi e nessun conflitto
+gestoreprenotazioni --> archivio : inserita in memoria
+archivio -> persistenza : salva(dati)
+activate persistenza
+alt salvataggio riuscito
+persistenza --> archivio : ok
+archivio --> controllerprenotazioni : esito positivo
+controllerprenotazioni --> formprenotazione : true (chiude il form)
+controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Prenotazione registrata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni -> controllerprenotazioni : aggiornaElenco()
+else salvataggio fallito
+persistenza --> archivio : «throw» PersistenzaException
+deactivate persistenza
+archivio -> archivio : ripristina(precedente)
+archivio --> controllerprenotazioni : «throw» PersistenzaException
+controllerprenotazioni -> vistaprenotazioni : mostraErrore("Modifica non salvata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+else conflitto su aula o docente
+gestoreprenotazioni --> archivio : «throw» SovrapposizioneException(conflitti)
+deactivate gestoreprenotazioni
+archivio --> controllerprenotazioni : «throw» SovrapposizioneException(conflitti)
+deactivate archivio
+controllerprenotazioni -> archivio : calcolaAlternative(richiesta, conflittoData, null)
+activate archivio
+archivio -> calcolatorealternative : calcola(richiesta, conflittoData, null)
+activate calcolatorealternative
+calcolatorealternative --> archivio : alternative
+deactivate calcolatorealternative
+archivio --> controllerprenotazioni : alternative
+deactivate archivio
+controllerprenotazioni -> dialogoconflitto : mostra()
+activate dialogoconflitto
+addetto -> dialogoconflitto : sceglie un'alternativa oppure annulla
+dialogoconflitto --> controllerprenotazioni : scelta : Prenotazione (0..1)
+deactivate dialogoconflitto
+alt alternativa accettata (scelta != null)
+note over controllerprenotazioni : richiesta = scelta (ripete il ciclo)
+else annullamento o nessuna alternativa (scelta == null)
+controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Prenotazione non registrata")
+activate vistaprenotazioni
+deactivate vistaprenotazioni
+controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+end
+end
+end
+deactivate formprenotazione
+deactivate controllerprenotazioni
+@enduml
