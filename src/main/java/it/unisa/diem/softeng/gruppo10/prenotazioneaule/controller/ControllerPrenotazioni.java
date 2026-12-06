@@ -1,3 +1,8 @@
+/**
+ * @file ControllerPrenotazioni.java
+ * @brief Controller dell'area Prenotazioni che coordina ricerca disponibilita, serie, conflitti e alternative.
+ * @author Manuel Sabato
+ */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.controller;
 
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Archivio;
@@ -6,15 +11,30 @@ import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Prenotazione;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.finestre.VistaPrenotazioni;
 import java.time.LocalDate;
 
+/**
+ * @class ControllerPrenotazioni
+ * @brief Gestisce i flussi di prenotazione singola (`BF5`), ricorrente (`BF6`), modifica (`BF8`),
+ *        cancellazione (`BF7`), disponibilita (`BF4`) e risoluzione conflitti (`BF9`).
+ */
 public class ControllerPrenotazioni {
 
     private Archivio archivio;
     private VistaPrenotazioni vista;
 
+    /**
+     * @brief Costruisce il controller dell'area Prenotazioni registrando tutti gli handler sulla vista.
+     *
+     * @param[in] archivio Facciata del modello applicativo.
+     * @param[in] vista Vista grafica dedicata alle prenotazioni.
+     * @pre `archivio != null && vista != null`
+     */
     public ControllerPrenotazioni(Archivio archivio, VistaPrenotazioni vista) {
         throw new UnsupportedOperationException("Da implementare");
     }
 
+    /**
+     * @brief Aggiorna tabella prenotazioni, opzioni dei filtri e selezione attiva al ritorno nell'area (`IU2`, `IU17`).
+     */
     public void aggiornaElenco() {
         throw new UnsupportedOperationException("Da implementare");
     }
