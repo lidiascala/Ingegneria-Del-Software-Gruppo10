@@ -54,9 +54,11 @@ public class PersistenzaSuFile implements Persistenza {
      * @brief Salva i dati su file in formato binario mediante `ObjectOutputStream` su `BufferedOutputStream`,
      *        con scrittura su file temporaneo e sostituzione atomica (`NF8`).
      *
-     * Crea automaticamente la directory padre al primo salvataggio, scrive su un file temporaneo nella stessa directory
-     * (`archivio.dat.tmp`), chiude lo stream prima dello spostamento (`Files.move` con `ATOMIC_MOVE` e `REPLACE_EXISTING`,
-     * con fallback a `REPLACE_EXISTING` se `AtomicMoveNotSupportedException`) ed elimina il file temporaneo in caso di errore.
+     * Crea la directory padre se necessario e scrive l'archivio in un file temporaneo
+     * nella stessa directory del file di destinazione. Dopo la chiusura dello stream,
+     * sostituisce il file di destinazione mediante uno spostamento atomico.
+     * Se il file system non supporta lo spostamento atomico, interrompe il salvataggio,
+     * conserva l'archivio precedente e segnala l'errore tramite PersistenzaException.
      *
      * @param[in] dati Snapshot da scrivere su disco.
      * @throws PersistenzaException Se la scrittura o la sostituzione atomica fallisce.
