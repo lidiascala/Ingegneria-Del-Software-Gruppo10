@@ -19,15 +19,19 @@ skinparam sequence {
 skinparam NoteBackgroundColor #FFF9DC
 actor "Addetto" as addetto
 participant ":FormPrenotazione" as formprenotazione
+participant "verifica : BooleanSupplier" as callback
 participant ":VistaPrenotazioni" as vistaprenotazioni
 participant ":ControllerPrenotazioni" as controllerprenotazioni
 participant ":DialogoConflitto" as dialogoconflitto
 participant ":Archivio" as archivio
 participant ":GestorePrenotazioni" as gestoreprenotazioni
 participant ":Persistenza" as persistenza
+note over callback : Callback registrato dal controller\ncon setOnConferma(verifica)
 addetto -> formprenotazione : imposta ricorrenza, dataTermine e conferma
 activate formprenotazione
-formprenotazione -> controllerprenotazioni : onInserisciSerie(prima, termine)
+formprenotazione -> callback : getAsBoolean()
+activate callback
+callback -> controllerprenotazioni : onInserisciSerie(prima, termine)
 activate controllerprenotazioni
 controllerprenotazioni -> archivio : getPrenotazioni()
 activate archivio
@@ -60,7 +64,8 @@ note over controllerprenotazioni : Scarta l'intera lista e interrompe il ciclo
 controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Serie non registrata")
 activate vistaprenotazioni
 deactivate vistaprenotazioni
-controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+controllerprenotazioni --> callback : false
+callback --> formprenotazione : false (dati conservati nel form)
 end
 end
 end
@@ -78,11 +83,12 @@ activate persistenza
 alt salvataggio riuscito
 persistenza --> archivio : ok
 archivio --> controllerprenotazioni : esito positivo
-controllerprenotazioni --> formprenotazione : true (chiude il form)
 controllerprenotazioni -> vistaprenotazioni : mostraMessaggio("Serie registrata")
 activate vistaprenotazioni
 deactivate vistaprenotazioni
 controllerprenotazioni -> controllerprenotazioni : aggiornaElenco()
+controllerprenotazioni --> callback : true
+callback --> formprenotazione : true (chiude il form)
 else salvataggio fallito
 persistenza --> archivio : «throw» PersistenzaException
 deactivate persistenza
@@ -91,19 +97,22 @@ archivio --> controllerprenotazioni : «throw» PersistenzaException
 controllerprenotazioni -> vistaprenotazioni : mostraErrore("Serie non salvata")
 activate vistaprenotazioni
 deactivate vistaprenotazioni
-controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+controllerprenotazioni --> callback : false
+callback --> formprenotazione : false (dati conservati nel form)
 end
 else validazione finale fallita
-gestoreprenotazioni --> archivio : «throw» DatiNonValidi / SovrapposizioneException
+gestoreprenotazioni --> archivio : «throw» DatiNonValidiException / SovrapposizioneException
 deactivate gestoreprenotazioni
 archivio --> controllerprenotazioni : propaga eccezione
 deactivate archivio
 controllerprenotazioni -> vistaprenotazioni : mostraErrore(messaggio)
 activate vistaprenotazioni
 deactivate vistaprenotazioni
-controllerprenotazioni --> formprenotazione : false (dati conservati nel form)
+controllerprenotazioni --> callback : false
+callback --> formprenotazione : false (dati conservati nel form)
 end
 end
+deactivate callback
 deactivate formprenotazione
 deactivate controllerprenotazioni
 @enduml

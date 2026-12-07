@@ -5,15 +5,19 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
  * @class DatiArchivio
  * @brief Raggruppa gli elenchi di aule, docenti e prenotazioni per la persistenza e il rollback (`FI26.3`, `FI26.4`).
  *
- * Fornisce inoltre il metodo `copiaProfonda()` per isolare gli snapshot in memoria prima di ogni mutazione.
+ * Implementa `Serializable` per la persistenza binaria standard dell'archivio (`ED4`) e fornisce il metodo
+ * `copiaProfonda()` per isolare gli snapshot in memoria prima di ogni mutazione.
  */
-public class DatiArchivio {
+public class DatiArchivio implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private List<Aula> aule;
     private List<Docente> docenti;
@@ -27,6 +31,7 @@ public class DatiArchivio {
      * @param[in] prenotazioni Lista delle prenotazioni.
      *
      * @pre `aule != null && docenti != null && prenotazioni != null`
+     * @post Le tre collezioni sono memorizzate internamente come copie `ArrayList`, cosi da garantire isolamento e serializzabilita a runtime.
      */
     public DatiArchivio(List<Aula> aule, List<Docente> docenti, List<Prenotazione> prenotazioni) {
         throw new UnsupportedOperationException("Da implementare");

@@ -6,6 +6,7 @@
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
 
+import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -16,7 +17,8 @@ import java.util.UUID;
  * @brief Rappresenta la prenotazione di un'aula da parte di un docente responsabile in una specifica data e fascia oraria.
  *
  * Supporta sia prenotazioni singole sia occorrenze appartenenti a una serie settimanale ricorrente (`ED3.7`).
- * Implementa `Comparable<Prenotazione>` per l'ordinamento cronologico crescente richiesto da `FI14`.
+ * Implementa `Comparable<Prenotazione>` per l'ordinamento cronologico crescente richiesto da `FI14`
+ * e `Serializable` per consentire la persistenza binaria dell'archivio (`ED4`).
  *
  * @invariant `id != null`
  * @invariant `aula != null && docente != null && tipo != null`
@@ -25,7 +27,9 @@ import java.util.UUID;
  * @invariant `data != null && oraInizio != null && oraFine != null && oraFine.isAfter(oraInizio)`
  */
 
-public class Prenotazione implements Comparable<Prenotazione> {
+public class Prenotazione implements Comparable<Prenotazione>, Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private UUID id;
     private Aula aula;
@@ -62,6 +66,8 @@ public class Prenotazione implements Comparable<Prenotazione> {
 
     /**
      * @brief Costruttore package-private per ricostruire o sostituire una prenotazione mantenendone l'`id`.
+     *
+     * Utilizzato da `copiaProfonda()` e `sostituisci()`; in caricamento la deserializzazione ripristina direttamente l'`id`.
      *
      * @param[in] id Identificatore univoco gia assegnato.
      * @param[in] aula Aula associata.

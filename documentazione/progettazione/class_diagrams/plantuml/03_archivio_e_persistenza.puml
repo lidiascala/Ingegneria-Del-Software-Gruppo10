@@ -67,6 +67,7 @@ class CalcolatoreAlternative {
 }
 
 class DatiArchivio {
+  -{static} {readOnly} serialVersionUID : long = 1L
   -aule : List<Aula>
   -docenti : List<Docente>
   -prenotazioni : List<Prenotazione>
@@ -100,7 +101,10 @@ enum CausaConflitto {
   ENTRAMBI
 }
 
+interface "java.io.Serializable" as Serializable
+
 PersistenzaSuFile ..|> Persistenza
+DatiArchivio ..|> Serializable
 Archivio --> "1" Persistenza : persistenza
 LettoreConfigurazione ..> Configurazione : crea
 Archivio *--> "1" GestoreAule
