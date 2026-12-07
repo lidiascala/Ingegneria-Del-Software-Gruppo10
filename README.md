@@ -7,9 +7,7 @@ Il progetto ha l'obiettivo di sviluppare un sistema che consenta
 di gestire le aule, i docenti e le relative prenotazioni, facilitando
 l'organizzazione e l'utilizzo degli spazi universitari.
 
-## Tecnologie utilizzate
-- Java 8
-- Maven
+## Struttura dei package
 - `it.unisa.diem.softeng.gruppo10.prenotazioneaule` — Classe di avvio `App`
 - `it.unisa.diem.softeng.gruppo10.prenotazioneaule.model` — Entità di dominio, gestori, persistenza, configurazione, alternativa conflitti ed eccezioni
 - `it.unisa.diem.softeng.gruppo10.prenotazioneaule.controller` — Controller MVC
