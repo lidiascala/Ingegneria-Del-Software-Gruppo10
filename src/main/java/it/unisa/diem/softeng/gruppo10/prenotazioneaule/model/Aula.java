@@ -5,19 +5,24 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.Serializable;
+
 /**
  * @class Aula
  * @brief Rappresenta un'aula del dipartimento universitario con i suoi dati identificativi e strutturali.
  *
  * Ogni aula e identificata univocamente dal proprio codice alfanumerico (`ED1.1`)
  * ed e ordinabile alfabeticamente per codice ignorando la distinzione tra maiuscole e minuscole (`FI4`).
+ * Implementa `Serializable` per consentire la persistenza binaria dell'archivio (`ED4`).
  *
  * @invariant `codice != null && !codice.trim().isEmpty()`
  * @invariant `nome != null && !nome.trim().isEmpty()`
  * @invariant `edificio != null && !edificio.trim().isEmpty()`
  * @invariant `capienza >= 1`
  */
-public class Aula implements Comparable<Aula> {
+public class Aula implements Comparable<Aula>, Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private String codice;
     private String nome;

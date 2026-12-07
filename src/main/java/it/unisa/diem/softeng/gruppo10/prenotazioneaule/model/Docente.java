@@ -5,6 +5,7 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.Serializable;
 import java.util.UUID;
 
 /**
@@ -14,13 +15,16 @@ import java.util.UUID;
  * Possiede un identificatore interno immutabile `id` di tipo `UUID` che consente
  * di preservare il legame con le prenotazioni anche in caso di modifica dell'e-mail (`FI7`),
  * ed e ordinabile alfabeticamente per cognome e nome (`FI9`).
+ * Implementa `Serializable` per consentire la persistenza binaria dell'archivio (`ED4`).
  *
  * @invariant `id != null`
  * @invariant `email != null && !email.trim().isEmpty()`
  * @invariant `nome != null && !nome.trim().isEmpty()`
  * @invariant `cognome != null && !cognome.trim().isEmpty()`
  */
-public class Docente implements Comparable<Docente> {
+public class Docente implements Comparable<Docente>, Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private UUID id;
     private String email;
@@ -44,7 +48,7 @@ public class Docente implements Comparable<Docente> {
     /**
      * @brief Costruttore package-private per ricostruire o clonare un `Docente` preservandone l'`id`.
      *
-     * Utilizzato da persistenza e meccanismo di snapshot/rollback (`copiaProfonda()`).
+     * Utilizzato dal meccanismo di snapshot/rollback (`copiaProfonda()`); in caricamento la deserializzazione ripristina direttamente l'`id`.
      *
      * @param[in] id Identificatore univoco gia assegnato al docente.
      * @param[in] email Indirizzo e-mail istituzionale.
