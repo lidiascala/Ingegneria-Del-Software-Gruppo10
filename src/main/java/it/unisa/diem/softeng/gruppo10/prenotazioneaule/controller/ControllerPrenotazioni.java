@@ -71,7 +71,14 @@ public class ControllerPrenotazioni {
         throw new UnsupportedOperationException("Da implementare");
     }
 
-    private void onInserisciSerie(Prenotazione prima, LocalDate termine) {
+    /**
+     * @brief Gestisce la conferma di una serie dal callback del form (FI13.2, FI19.3).
+     * @param[in] prima Prima occorrenza proposta.
+     * @param[in] termine Data di termine della ricorrenza.
+     * @return `true` dopo il salvataggio dell'intera serie. In caso di annullamento
+     *         o errore restituisce `false` e il form conserva i dati inseriti.
+     */
+    private boolean onInserisciSerie(Prenotazione prima, LocalDate termine) {
         throw new UnsupportedOperationException("Da implementare");
     }
 }

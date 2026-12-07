@@ -60,7 +60,7 @@ class ControllerPrenotazioni {
   -onModifica() : void
   -onCancella() : void
   -risolviConflitto(richiesta: Prenotazione, conflittoData: Conflitto, esclusa: Prenotazione [0..1]) : Prenotazione [0..1]
-  -onInserisciSerie(prima: Prenotazione, termine: LocalDate) : void
+  -onInserisciSerie(prima: Prenotazione, termine: LocalDate) : boolean
 }
 
 class VistaAule
