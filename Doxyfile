@@ -1,0 +1,24 @@
+# Configurazione Doxygen per la documentazione delle interfacce pubbliche Java
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "Prenotazione Aule - Gruppo 10"
+PROJECT_NUMBER         = "1.0"
+PROJECT_BRIEF          = "Applicazione per la gestione e prenotazione di aule universitarie"
+OUTPUT_DIRECTORY       = target/doxygen
+OUTPUT_LANGUAGE        = Italian
+OPTIMIZE_OUTPUT_JAVA   = YES
+JAVADOC_AUTOBRIEF      = NO
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_PACKAGE        = NO
+EXTRACT_STATIC         = YES
+INPUT                  = src/main/java
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.java
+RECURSIVE              = YES
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
