@@ -1,0 +1,238 @@
+package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
+
+import java.time.LocalTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * @brief Verifica inserimento, modifica, rimozione, ordinamento, ricerca
+ * e ripristino dell'anagrafica docenti (FI6–FI10, ED2).
+ *
+ * Verifica anche il trattamento dei docenti già presenti quando cambiano
+ * i domini ammessi (FI27, ED5.2).
+ *
+ * @author Emanuele Picariello
+ */
+public class GestoreDocentiTest {
+
+    private static final String EMAIL = "anna.rossi@unisa.it";
+    private GestoreDocenti gestore;
+
+    @BeforeEach
+    public void preparaGestore() {
+        gestore = new GestoreDocenti(Configurazione.predefinita());
+    }
+
+    @Test
+    public void nuovoGestoreHaElencoVuoto() {
+        assertTrue(gestore.getElenco().isEmpty());
+    }
+
+    @Test
+    public void inserisceETrovaIlDocenteIgnorandoLeMaiuscole() throws Exception {
+        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+        gestore.inserisci(anna);
+
+        assertSame(anna, gestore.trova("ANNA.ROSSI@UNISA.IT"));
+        assertEquals(Collections.singletonList(anna), gestore.getElenco());
+    }
+
+    @Test
+    public void usaIlDominioDellaConfigurazioneRicevuta() throws Exception {
+        Configurazione configurazione = new Configurazione(
+                LocalTime.of(8, 0), LocalTime.of(20, 0),
+                Collections.singleton("dipartimento.example"));
+        GestoreDocenti personalizzato = new GestoreDocenti(configurazione);
+        Docente anna = new Docente("anna@DIPARTIMENTO.EXAMPLE", "Anna", "Rossi");
+
+        personalizzato.inserisci(anna);
+
+        assertThrows(DatiNonValidiException.class,
+                () -> personalizzato.inserisci(new Docente(EMAIL, "Eva", "Neri")));
+        assertEquals(Collections.singletonList(anna), personalizzato.getElenco());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"senzaChiocciola", "@unisa.it", "anna@",
+            "anna@@unisa.it", "an na@unisa.it", "anna@esterno.example"})
+    public void rifiutaEmailMalformataODominioNonAmmesso(String email) {
+        Docente docente = new Docente(email, "Anna", "Rossi");
+
+        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        assertTrue(gestore.getElenco().isEmpty());
+    }
+
+    @Test
+    public void inserimentoRifiutaNomeVuoto() {
+        verificaInserimentoRifiutato("", "Rossi");
+    }
+
+    @Test
+    public void inserimentoRifiutaCognomeVuoto() {
+        verificaInserimentoRifiutato("Anna", "");
+    }
+
+    private void verificaInserimentoRifiutato(String nome, String cognome) {
+        Docente docente = new Docente(EMAIL, nome, cognome);
+
+        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        assertTrue(gestore.getElenco().isEmpty());
+    }
+
+    @Test
+    public void rifiutaEmailDuplicataEConservaIlDocenteOriginale() throws Exception {
+        Docente originale = new Docente(EMAIL, "Anna", "Rossi");
+        gestore.inserisci(originale);
+        Docente duplicato = new Docente("ANNA.ROSSI@UNISA.IT", "Eva", "Neri");
+
+        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(duplicato));
+        assertSame(originale, gestore.trova(EMAIL));
+        assertEquals(1, gestore.getElenco().size());
+    }
+
+    @Test
+    public void modificaEmailENominativoConservandoIdentita() throws Exception {
+        Docente docente = new Docente(EMAIL, "Anna", "Rossi");
+        UUID idOriginale = docente.getId();
+        gestore.inserisci(docente);
+
+        String nuovaEmail = "anna.verdi@unisa.it";
+        gestore.modifica(EMAIL, "Anna Maria", "Verdi", nuovaEmail);
+
+        Docente aggiornato = gestore.trova(nuovaEmail);
+        assertAll(
+                () -> assertEquals(idOriginale, aggiornato.getId()),
+                () -> assertEquals("Anna Maria", aggiornato.getNome()),
+                () -> assertEquals("Verdi", aggiornato.getCognome()),
+                () -> assertEquals(nuovaEmail, aggiornato.getEmail()),
+                () -> assertThrows(ElementoNonTrovatoException.class,
+                        () -> gestore.trova(EMAIL)),
+                () -> assertEquals(1, gestore.getElenco().size()));
+    }
+
+    @Test
+    public void modificaRifiutaDominioNonAmmesso() throws Exception {
+        verificaModificaRifiutata("Nuovo", "Cognome", "altro@esterno.example");
+    }
+
+    @Test
+    public void modificaRifiutaEmailConDueChiocciole() throws Exception {
+        verificaModificaRifiutata("Nuovo", "Cognome", "errato@@unisa.it");
+    }
+
+    @Test
+    public void modificaRifiutaEmailGiaAssegnataIgnorandoLeMaiuscole()
+            throws Exception {
+        verificaModificaRifiutata("Nuovo", "Cognome", "EVA@UNISA.IT");
+    }
+
+    @Test
+    public void modificaRifiutaNomeVuoto() throws Exception {
+        verificaModificaRifiutata("", "Cognome", "nuova@unisa.it");
+    }
+
+    @Test
+    public void modificaRifiutaCognomeVuoto() throws Exception {
+        verificaModificaRifiutata("Nuovo", "", "nuova@unisa.it");
+    }
+
+    private void verificaModificaRifiutata(String nome, String cognome,
+            String nuovaEmail) throws Exception {
+        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+        Docente eva = new Docente("eva@unisa.it", "Eva", "Neri");
+        gestore.inserisci(anna);
+        gestore.inserisci(eva);
+
+        assertThrows(DatiNonValidiException.class,
+                () -> gestore.modifica(EMAIL, nome, cognome, nuovaEmail));
+
+        assertSame(anna, gestore.trova(EMAIL));
+        assertSame(eva, gestore.trova("eva@unisa.it"));
+        assertEquals("Anna", anna.getNome());
+        assertEquals("Rossi", anna.getCognome());
+        assertEquals(EMAIL, anna.getEmail());
+        assertEquals(2, gestore.getElenco().size());
+    }
+
+    @Test
+    public void modificaAnagraficaConDominioStoricoSeEmailInvariata()
+            throws Exception {
+        String storica = "anna@storico.example";
+        Docente anna = new Docente(storica, "Anna", "Rossi");
+        gestore.ripristina(Collections.singletonList(anna));
+
+        gestore.modifica(storica, "Anna Maria", "Verdi", "ANNA@STORICO.EXAMPLE");
+
+        Docente aggiornato = gestore.trova(storica);
+        assertEquals(anna.getId(), aggiornato.getId());
+        assertEquals("Anna Maria", aggiornato.getNome());
+        assertEquals("Verdi", aggiornato.getCognome());
+    }
+
+    @Test
+    public void segnalaDocenteInesistente() {
+        assertThrows(ElementoNonTrovatoException.class, () -> gestore.trova(EMAIL));
+        assertThrows(ElementoNonTrovatoException.class,
+                () -> gestore.modifica(EMAIL, "Anna", "Rossi", EMAIL));
+        assertThrows(ElementoNonTrovatoException.class, () -> gestore.rimuovi(EMAIL));
+    }
+
+    @Test
+    public void rimuoveSoloIlDocenteRichiesto() throws Exception {
+        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+        Docente eva = new Docente("eva@unisa.it", "Eva", "Neri");
+        gestore.inserisci(anna);
+        gestore.inserisci(eva);
+
+        assertSame(anna, gestore.rimuovi(EMAIL));
+        assertThrows(ElementoNonTrovatoException.class, () -> gestore.trova(EMAIL));
+        assertEquals(Collections.singletonList(eva), gestore.getElenco());
+    }
+
+    @Test
+    public void ordinaPerCognomePoiNomePoiEmailIgnorandoLeMaiuscole()
+            throws Exception {
+        Docente neri = new Docente("z@unisa.it", "Zoe", "neri");
+        Docente annaA = new Docente("a@unisa.it", "anna", "Rossi");
+        Docente annaB = new Docente("B@unisa.it", "Anna", "rossi");
+        Docente luca = new Docente("l@unisa.it", "Luca", "Rossi");
+
+        for (Docente docente : Arrays.asList(luca, annaB, annaA, neri)) {
+            gestore.inserisci(docente);
+        }
+
+        assertEquals(Arrays.asList(neri, annaA, annaB, luca), gestore.getElenco());
+        assertEquals(Arrays.asList(annaA, annaB, luca), gestore.cercaPerCognome("OSS"));
+        assertTrue(gestore.cercaPerCognome("Bianchi").isEmpty());
+    }
+
+    @Test
+    public void cercaPerEmailRichiedeLaCorrispondenzaCompleta() throws Exception {
+        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+        gestore.inserisci(anna);
+
+        assertEquals(Collections.singletonList(anna),
+                gestore.cercaPerEmail("ANNA.ROSSI@UNISA.IT"));
+        assertTrue(gestore.cercaPerEmail("anna.rossi").isEmpty());
+        assertTrue(gestore.cercaPerEmail("assente@unisa.it").isEmpty());
+    }
+
+    @Test
+    public void ripristinaSostituisceIContenutiPrecedenti() throws Exception {
+        gestore.inserisci(new Docente(EMAIL, "Anna", "Rossi"));
+        Docente recuperato = new Docente("eva@unisa.it", "Eva", "Neri");
+
+        gestore.ripristina(Collections.singletonList(recuperato));
+
+        assertEquals(Collections.singletonList(recuperato), gestore.getElenco());
+        assertThrows(ElementoNonTrovatoException.class, () -> gestore.trova(EMAIL));
+    }
+}
