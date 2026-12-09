@@ -6,7 +6,13 @@
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * @class DatiArchivio
@@ -34,7 +40,13 @@ public class DatiArchivio implements Serializable {
      * @post Le tre collezioni sono memorizzate internamente come copie `ArrayList`, cosi da garantire isolamento e serializzabilita a runtime.
      */
     public DatiArchivio(List<Aula> aule, List<Docente> docenti, List<Prenotazione> prenotazioni) {
-        throw new UnsupportedOperationException("Da implementare");
+        Objects.requireNonNull(aule, "La lista delle aule non puo essere nulla.");
+        Objects.requireNonNull(docenti, "La lista dei docenti non puo essere nulla.");
+        Objects.requireNonNull(prenotazioni, "La lista delle prenotazioni non puo essere nulla.");
+
+        this.aule = new ArrayList<>(aule);
+        this.docenti = new ArrayList<>(docenti);
+        this.prenotazioni = new ArrayList<>(prenotazioni);
     }
 
     /**
@@ -43,7 +55,7 @@ public class DatiArchivio implements Serializable {
      * @return Una `List<Aula>`.
      */
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new ArrayList<>(aule);
     }
 
     /**
@@ -52,7 +64,7 @@ public class DatiArchivio implements Serializable {
      * @return Una `List<Docente>`.
      */
     public List<Docente> getDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new ArrayList<>(docenti);
     }
 
     /**
@@ -61,7 +73,7 @@ public class DatiArchivio implements Serializable {
      * @return Una `List<Prenotazione>`.
      */
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new ArrayList<>(prenotazioni);
     }
 
     /**
@@ -73,6 +85,74 @@ public class DatiArchivio implements Serializable {
      * @return Nuovo `DatiArchivio` completamente disaccoppiato dalle istanze correnti in memoria.
      */
     public DatiArchivio copiaProfonda() {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> nuoveAule = new ArrayList<>(aule.size());
+        Map<String, Aula> mappaAule = new HashMap<>();
+        for (Aula a : aule) {
+            Aula copia = clonaAula(a);
+            nuoveAule.add(copia);
+            mappaAule.put(chiaveAula(a), copia);
+        }
+
+        List<Docente> nuoviDocenti = new ArrayList<>(docenti.size());
+        Map<UUID, Docente> mappaDocenti = new HashMap<>();
+        for (Docente d : docenti) {
+            Docente copia = clonaDocente(d);
+            nuoviDocenti.add(copia);
+            mappaDocenti.put(d.getId(), copia);
+        }
+
+        List<Prenotazione> nuovePrenotazioni = new ArrayList<>(prenotazioni.size());
+        for (Prenotazione p : prenotazioni) {
+            Aula aulaCopia = mappaAule.get(chiaveAula(p.getAula()));
+            if (aulaCopia == null) {
+                aulaCopia = clonaAula(p.getAula());
+            }
+
+            Docente docenteCopia = mappaDocenti.get(p.getDocente().getId());
+            if (docenteCopia == null) {
+                docenteCopia = clonaDocente(p.getDocente());
+            }
+
+            Prenotazione copia = new Prenotazione(
+                    p.getId(),
+                    aulaCopia,
+                    docenteCopia,
+                    p.getTipo(),
+                    p.getDenominazione(),
+                    p.getPartecipanti(),
+                    p.getData(),
+                    p.getOraInizio(),
+                    p.getOraFine()
+            );
+            if (p.isOccorrenza()) {
+                copia.setSerie(p.getIdSerie(), p.getDataTermineSerie());
+            }
+            nuovePrenotazioni.add(copia);
+        }
+
+        return new DatiArchivio(nuoveAule, nuoviDocenti, nuovePrenotazioni);
+    }
+
+    private String chiaveAula(Aula aula) {
+        return aula.getCodice().toLowerCase(Locale.ROOT);
+    }
+
+    private Aula clonaAula(Aula originale) {
+        return new Aula(
+                originale.getCodice(),
+                originale.getNome(),
+                originale.getEdificio(),
+                originale.getPiano(),
+                originale.getCapienza()
+        );
+    }
+
+    private Docente clonaDocente(Docente originale) {
+        return new Docente(
+                originale.getId(),
+                originale.getEmail(),
+                originale.getNome(),
+                originale.getCognome()
+        );
     }
 }
