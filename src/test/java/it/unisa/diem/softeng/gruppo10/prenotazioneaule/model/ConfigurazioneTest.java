@@ -15,12 +15,12 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class ConfigurazioneTest {
+public class ConfigurazioneTest {
 
     private Configurazione configurazione;
 
     @BeforeEach
-    void setUp() {
+    public void setUp() {
         configurazione = Configurazione.predefinita();
     }
 
@@ -34,20 +34,20 @@ class ConfigurazioneTest {
     // ---------- Configurazione predefinita (ED5) ----------
 
     @Test
-    void predefinitaHaFasciaDalleOttoAlleVenti() {
+    public void predefinitaHaFasciaDalleOttoAlleVenti() {
         assertEquals(LocalTime.of(8, 0), configurazione.getOrarioMinimo());
         assertEquals(LocalTime.of(20, 0), configurazione.getOrarioMassimo());
     }
 
     @Test
-    void predefinitaAmmetteSoloIlDominioUnisa() {
+    public void predefinitaAmmetteSoloIlDominioUnisa() {
         assertEquals(Collections.singleton("unisa.it"), configurazione.getDominiAmmessi());
     }
 
     // ---------- Costruttore ----------
 
     @Test
-    void costruttoreConParametriValidiLiConserva() {
+    public void costruttoreConParametriValidiLiConserva() {
         Configurazione c = new Configurazione(LocalTime.of(9, 0), LocalTime.of(18, 0),
                 domini("unisa.it", "studenti.unisa.it"));
         assertEquals(LocalTime.of(9, 0), c.getOrarioMinimo());
@@ -56,19 +56,19 @@ class ConfigurazioneTest {
     }
 
     @Test
-    void costruttoreRifiutaOrarioMassimoPrecedenteAlMinimo() {
+    public void costruttoreRifiutaOrarioMassimoPrecedenteAlMinimo() {
         assertThrows(IllegalArgumentException.class, () ->
                 new Configurazione(LocalTime.of(20, 0), LocalTime.of(8, 0), domini("unisa.it")));
     }
 
     @Test
-    void costruttoreRifiutaOrariUguali() {
+    public void costruttoreRifiutaOrariUguali() {
         assertThrows(IllegalArgumentException.class, () ->
                 new Configurazione(LocalTime.of(8, 0), LocalTime.of(8, 0), domini("unisa.it")));
     }
 
     @Test
-    void costruttoreRifiutaOrariNulli() {
+    public void costruttoreRifiutaOrariNulli() {
         assertThrows(IllegalArgumentException.class, () ->
                 new Configurazione(null, LocalTime.of(20, 0), domini("unisa.it")));
         assertThrows(IllegalArgumentException.class, () ->
@@ -76,7 +76,7 @@ class ConfigurazioneTest {
     }
 
     @Test
-    void costruttoreRifiutaInsiemeDiDominiVuotoONullo() {
+    public void costruttoreRifiutaInsiemeDiDominiVuotoONullo() {
         assertThrows(IllegalArgumentException.class, () ->
                 new Configurazione(LocalTime.of(8, 0), LocalTime.of(20, 0), new HashSet<>()));
         assertThrows(IllegalArgumentException.class, () ->
@@ -88,7 +88,7 @@ class ConfigurazioneTest {
      *        non deve cambiare la configurazione.
      */
     @Test
-    void modificareLInsiemeOriginaleNonCambiaLaConfigurazione() {
+    public void modificareLInsiemeOriginaleNonCambiaLaConfigurazione() {
         Set<String> originale = domini("unisa.it");
         Configurazione c = new Configurazione(LocalTime.of(8, 0), LocalTime.of(20, 0), originale);
 
@@ -104,7 +104,7 @@ class ConfigurazioneTest {
      * @brief Verifica che l'insieme restituito non permetta di modificare la configurazione.
      */
     @Test
-    void getDominiAmmessiRestituisceUnInsiemeNonModificabile() {
+    public void getDominiAmmessiRestituisceUnInsiemeNonModificabile() {
         Set<String> restituito = configurazione.getDominiAmmessi();
         assertThrows(UnsupportedOperationException.class, () -> restituito.add("gmail.com"));
         assertThrows(UnsupportedOperationException.class, () -> restituito.clear());
@@ -113,49 +113,49 @@ class ConfigurazioneTest {
     // ---------- isFasciaAmmessa (FI23) ----------
 
     @Test
-    void fasciaInternaEAmmessa() {
+    public void fasciaInternaEAmmessa() {
         assertTrue(configurazione.isFasciaAmmessa(LocalTime.of(9, 0), LocalTime.of(11, 0)));
     }
 
     @Test
-    void fasciaCheCoincideConGliEstremiEAmmessa() {
+    public void fasciaCheCoincideConGliEstremiEAmmessa() {
         assertTrue(configurazione.isFasciaAmmessa(LocalTime.of(8, 0), LocalTime.of(20, 0)));
     }
 
     @Test
-    void inizioPrimaDellOrarioMinimoNonEAmmesso() {
+    public void inizioPrimaDellOrarioMinimoNonEAmmesso() {
         assertFalse(configurazione.isFasciaAmmessa(LocalTime.of(7, 59), LocalTime.of(10, 0)));
     }
 
     @Test
-    void fineDopoLOrarioMassimoNonEAmmessa() {
+    public void fineDopoLOrarioMassimoNonEAmmessa() {
         assertFalse(configurazione.isFasciaAmmessa(LocalTime.of(18, 0), LocalTime.of(20, 1)));
     }
 
     @Test
-    void fasciaDiDurataNullaNonEAmmessa() {
+    public void fasciaDiDurataNullaNonEAmmessa() {
         assertFalse(configurazione.isFasciaAmmessa(LocalTime.of(10, 0), LocalTime.of(10, 0)));
     }
 
     @Test
-    void fineAntecedenteAllInizioNonEAmmessa() {
+    public void fineAntecedenteAllInizioNonEAmmessa() {
         assertFalse(configurazione.isFasciaAmmessa(LocalTime.of(11, 0), LocalTime.of(9, 0)));
     }
 
     // ---------- isDominioAmmesso (ED2.1, ED5.2) ----------
 
     @Test
-    void emailDelDominioAmmessoEAccettata() {
+    public void emailDelDominioAmmessoEAccettata() {
         assertTrue(configurazione.isDominioAmmesso("mario.rossi@unisa.it"));
     }
 
     @Test
-    void controlloDelDominioIgnoraMaiuscoleEMinuscole() {
+    public void controlloDelDominioIgnoraMaiuscoleEMinuscole() {
         assertTrue(configurazione.isDominioAmmesso("Mario.Rossi@UNISA.IT"));
     }
 
     @Test
-    void spaziAgliEstremiDellEmailVengonoIgnorati() {
+    public void spaziAgliEstremiDellEmailVengonoIgnorati() {
         assertTrue(configurazione.isDominioAmmesso("  mario.rossi@unisa.it  "));
     }
 
@@ -163,14 +163,14 @@ class ConfigurazioneTest {
      * @brief Un dominio configurato con la "@" iniziale viene normalizzato (`ED5.2`).
      */
     @Test
-    void dominioConfiguratoConChiocciolaEAccettato() {
+    public void dominioConfiguratoConChiocciolaEAccettato() {
         Configurazione c = new Configurazione(LocalTime.of(8, 0), LocalTime.of(20, 0),
                 domini("@unisa.it"));
         assertTrue(c.isDominioAmmesso("mario.rossi@unisa.it"));
     }
 
     @Test
-    void emailDiAltroDominioERifiutata() {
+    public void emailDiAltroDominioERifiutata() {
         assertFalse(configurazione.isDominioAmmesso("mario@gmail.com"));
     }
 
@@ -178,27 +178,27 @@ class ConfigurazioneTest {
      * @brief Un dominio che termina come quello ammesso non deve essere accettato.
      */
     @Test
-    void dominioCheTerminaConQuelloAmmessoERifiutato() {
+    public void dominioCheTerminaConQuelloAmmessoERifiutato() {
         assertFalse(configurazione.isDominioAmmesso("mario@nonunisa.it"));
     }
 
     @Test
-    void sottodominioNonConfiguratoERifiutato() {
+    public void sottodominioNonConfiguratoERifiutato() {
         assertFalse(configurazione.isDominioAmmesso("mario@studenti.unisa.it"));
     }
 
     @Test
-    void emailSenzaChiocciolaERifiutata() {
+    public void emailSenzaChiocciolaERifiutata() {
         assertFalse(configurazione.isDominioAmmesso("mario.rossi.unisa.it"));
     }
 
     @Test
-    void emailNullaERifiutata() {
+    public void emailNullaERifiutata() {
         assertFalse(configurazione.isDominioAmmesso(null));
     }
 
     @Test
-    void conPiuDominiConfiguratiSonoAccettatiTutti() {
+    public void conPiuDominiConfiguratiSonoAccettatiTutti() {
         Configurazione c = new Configurazione(LocalTime.of(8, 0), LocalTime.of(20, 0),
                 domini("unisa.it", "studenti.unisa.it"));
         assertTrue(c.isDominioAmmesso("mario@unisa.it"));

@@ -21,7 +21,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class PrenotazioneTest {
+public class PrenotazioneTest {
 
     private Aula aula;
     private Docente docente;
@@ -29,7 +29,7 @@ class PrenotazioneTest {
     private Prenotazione prenotazione;
 
     @BeforeEach
-    void setUp() {
+    public void setUp() {
         aula = new Aula("P1", "Aula P1", "Edificio F", 0, 50);
         docente = new Docente("mario.rossi@unisa.it", "Mario", "Rossi");
         giorno = LocalDate.of(2026, 12, 15);
@@ -47,7 +47,7 @@ class PrenotazioneTest {
     // ---------- Costruttori e getter ----------
 
     @Test
-    void costruttoreInizializzaTuttiICampi() {
+    public void costruttoreInizializzaTuttiICampi() {
         assertSame(aula, prenotazione.getAula());
         assertSame(docente, prenotazione.getDocente());
         assertEquals(TipoAttivita.LEZIONE, prenotazione.getTipo());
@@ -59,25 +59,25 @@ class PrenotazioneTest {
     }
 
     @Test
-    void costruttorePubblicoGeneraUnIdNonNullo() {
+    public void costruttorePubblicoGeneraUnIdNonNullo() {
         assertNotNull(prenotazione.getId());
     }
 
     @Test
-    void dueNuovePrenotazioniHannoIdDiversi() {
+    public void dueNuovePrenotazioniHannoIdDiversi() {
         Prenotazione altra = prenota(giorno, 9, 11);
         assertNotEquals(prenotazione.getId(), altra.getId());
     }
 
     @Test
-    void nuovaPrenotazioneNasceSingola() {
+    public void nuovaPrenotazioneNasceSingola() {
         assertNull(prenotazione.getIdSerie());
         assertNull(prenotazione.getDataTermineSerie());
         assertFalse(prenotazione.isOccorrenza());
     }
 
     @Test
-    void costruttoreConIdConservaLIdENasceSingola() {
+    public void costruttoreConIdConservaLIdENasceSingola() {
         UUID id = UUID.randomUUID();
         Prenotazione ricostruita = new Prenotazione(id, aula, docente, TipoAttivita.ESAME,
                 "Esame Analisi", 40, giorno, LocalTime.of(14, 0), LocalTime.of(16, 0));
@@ -87,7 +87,7 @@ class PrenotazioneTest {
     }
 
     @Test
-    void getInizioEGetFineCombinanoDataEOra() {
+    public void getInizioEGetFineCombinanoDataEOra() {
         assertEquals(LocalDateTime.of(2026, 12, 15, 9, 0), prenotazione.getInizio());
         assertEquals(LocalDateTime.of(2026, 12, 15, 11, 0), prenotazione.getFine());
     }
@@ -95,7 +95,7 @@ class PrenotazioneTest {
     // ---------- Serie (ED3.7) ----------
 
     @Test
-    void setSerieRendeLaPrenotazioneUnOccorrenza() {
+    public void setSerieRendeLaPrenotazioneUnOccorrenza() {
         LocalDate termine = LocalDate.of(2027, 1, 12);
         prenotazione.setSerie("S-1", termine);
         assertTrue(prenotazione.isOccorrenza());
@@ -106,35 +106,35 @@ class PrenotazioneTest {
     // ---------- isIniziata e isConclusa (FI3, FI8, FI17, FI18) ----------
 
     @Test
-    void primaDellInizioNonEIniziataNeConclusa() {
+    public void primaDellInizioNonEIniziataNeConclusa() {
         LocalDateTime adesso = LocalDateTime.of(2026, 12, 15, 8, 59);
         assertFalse(prenotazione.isIniziata(adesso));
         assertFalse(prenotazione.isConclusa(adesso));
     }
 
     @Test
-    void esattamenteAllInizioEIniziata() {
+    public void esattamenteAllInizioEIniziata() {
         LocalDateTime adesso = LocalDateTime.of(2026, 12, 15, 9, 0);
         assertTrue(prenotazione.isIniziata(adesso));
         assertFalse(prenotazione.isConclusa(adesso));
     }
 
     @Test
-    void duranteLaPrenotazioneEInCorso() {
+    public void duranteLaPrenotazioneEInCorso() {
         LocalDateTime adesso = LocalDateTime.of(2026, 12, 15, 10, 0);
         assertTrue(prenotazione.isIniziata(adesso));
         assertFalse(prenotazione.isConclusa(adesso));
     }
 
     @Test
-    void esattamenteAllaFineEConclusa() {
+    public void esattamenteAllaFineEConclusa() {
         LocalDateTime adesso = LocalDateTime.of(2026, 12, 15, 11, 0);
         assertTrue(prenotazione.isIniziata(adesso));
         assertTrue(prenotazione.isConclusa(adesso));
     }
 
     @Test
-    void giorniDopoEConclusa() {
+    public void giorniDopoEConclusa() {
         LocalDateTime adesso = LocalDateTime.of(2026, 12, 20, 8, 0);
         assertTrue(prenotazione.isConclusa(adesso));
     }
@@ -145,41 +145,41 @@ class PrenotazioneTest {
      * @brief Due prenotazioni consecutive non si sovrappongono (`FI20`).
      */
     @Test
-    void prenotazioniConsecutiveNonSiSovrappongono() {
+    public void prenotazioniConsecutiveNonSiSovrappongono() {
         Prenotazione dopo = prenota(giorno, 11, 13);
         assertFalse(prenotazione.siSovrapponeA(dopo));
         assertFalse(dopo.siSovrapponeA(prenotazione));
     }
 
     @Test
-    void prenotazioniParzialmenteSovrappostesiSovrappongono() {
+    public void prenotazioniParzialmenteSovrappostesiSovrappongono() {
         Prenotazione altra = prenota(giorno, 10, 12);
         assertTrue(prenotazione.siSovrapponeA(altra));
         assertTrue(altra.siSovrapponeA(prenotazione));
     }
 
     @Test
-    void prenotazioneContenutaInUnAltraSiSovrappone() {
+    public void prenotazioneContenutaInUnAltraSiSovrappone() {
         Prenotazione lunga = prenota(giorno, 8, 13);
         assertTrue(prenotazione.siSovrapponeA(lunga));
         assertTrue(lunga.siSovrapponeA(prenotazione));
     }
 
     @Test
-    void prenotazioniIdentiche() {
+    public void prenotazioniIdentiche() {
         Prenotazione identica = prenota(giorno, 9, 11);
         assertTrue(prenotazione.siSovrapponeA(identica));
     }
 
     @Test
-    void prenotazioniSeparateNonSiSovrappongono() {
+    public void prenotazioniSeparateNonSiSovrappongono() {
         Prenotazione pomeriggio = prenota(giorno, 14, 16);
         assertFalse(prenotazione.siSovrapponeA(pomeriggio));
         assertFalse(pomeriggio.siSovrapponeA(prenotazione));
     }
 
     @Test
-    void stessiOrariInDateDiverseNonSiSovrappongono() {
+    public void stessiOrariInDateDiverseNonSiSovrappongono() {
         Prenotazione giornoDopo = prenota(giorno.plusDays(1), 9, 11);
         assertFalse(prenotazione.siSovrapponeA(giornoDopo));
     }
@@ -192,7 +192,7 @@ class PrenotazioneTest {
      * e compito di `GestorePrenotazioni`, non dell'entita.
      */
     @Test
-    void sovrapposizioneTemporaleIndipendenteDallAula() {
+    public void sovrapposizioneTemporaleIndipendenteDallAula() {
         Prenotazione altraAula = prenotazione.conAula(new Aula("P2", "Aula P2", "Edificio F", 1, 60));
         assertTrue(prenotazione.siSovrapponeA(altraAula));
         assertTrue(altraAula.siSovrapponeA(prenotazione));
@@ -200,7 +200,7 @@ class PrenotazioneTest {
     // ---------- conNuoviOrari (FI19.2) e conAula (FI19.1) ----------
 
     @Test
-    void conNuoviOrariCambiaSoloDataEOrari() {
+    public void conNuoviOrariCambiaSoloDataEOrari() {
         LocalDate nuovoGiorno = giorno.plusDays(2);
         Prenotazione copia = prenotazione.conNuoviOrari(nuovoGiorno,
                 LocalTime.of(14, 0), LocalTime.of(16, 0));
@@ -217,7 +217,7 @@ class PrenotazioneTest {
     }
 
     @Test
-    void conNuoviOrariNonModificaLOriginale() {
+    public void conNuoviOrariNonModificaLOriginale() {
         Prenotazione copia = prenotazione.conNuoviOrari(giorno.plusDays(2),
                 LocalTime.of(14, 0), LocalTime.of(16, 0));
 
@@ -228,7 +228,7 @@ class PrenotazioneTest {
     }
 
     @Test
-    void conNuoviOrariConservaLaSerie() {
+    public void conNuoviOrariConservaLaSerie() {
         LocalDate termine = LocalDate.of(2027, 1, 12);
         prenotazione.setSerie("S-1", termine);
         Prenotazione copia = prenotazione.conNuoviOrari(giorno,
@@ -240,7 +240,7 @@ class PrenotazioneTest {
     }
 
     @Test
-    void conAulaCambiaSoloLAula() {
+    public void conAulaCambiaSoloLAula() {
         Aula altraAula = new Aula("P2", "Aula P2", "Edificio F", 1, 60);
         Prenotazione copia = prenotazione.conAula(altraAula);
 
@@ -253,14 +253,14 @@ class PrenotazioneTest {
     }
 
     @Test
-    void conAulaNonModificaLOriginale() {
+    public void conAulaNonModificaLOriginale() {
         Prenotazione copia = prenotazione.conAula(new Aula("P2", "Aula P2", "Edificio F", 1, 60));
         assertNotSame(prenotazione, copia);
         assertSame(aula, prenotazione.getAula());
     }
 
         @Test
-    void conAulaConservaLaSerie() {
+    public void conAulaConservaLaSerie() {
         LocalDate termine = LocalDate.of(2027, 1, 12);
         prenotazione.setSerie("S-1", termine);
         Prenotazione copia = prenotazione.conAula(new Aula("P2", "Aula P2", "Edificio F", 1, 60));
@@ -273,14 +273,14 @@ class PrenotazioneTest {
     // ---------- compareTo (FI14) ----------
 
     @Test
-    void compareToOrdinaPerData() {
+    public void compareToOrdinaPerData() {
         Prenotazione giornoPrima = prenota(giorno.minusDays(1), 14, 16);
         assertTrue(giornoPrima.compareTo(prenotazione) < 0);
         assertTrue(prenotazione.compareTo(giornoPrima) > 0);
     }
 
     @Test
-    void compareToAParitaDiDataOrdinaPerOraDiInizio() {
+    public void compareToAParitaDiDataOrdinaPerOraDiInizio() {
         Prenotazione piuTardi = prenota(giorno, 10, 11);
         assertTrue(prenotazione.compareTo(piuTardi) < 0);
         assertTrue(piuTardi.compareTo(prenotazione) > 0);
@@ -290,7 +290,7 @@ class PrenotazioneTest {
      * @brief A parita di data e ora di inizio decide il codice dell'aula (`FI14`, `FI4`).
      */
     @Test
-    void compareToAParitaDiDataEInizioOrdinaPerCodiceAula() {
+    public void compareToAParitaDiDataEInizioOrdinaPerCodiceAula() {
         Aula aulaA = new Aula("a1", "Aula A1", "Edificio F", 0, 50);
         Prenotazione inA1 = prenotazione.conAula(aulaA);
         assertTrue(inA1.compareTo(prenotazione) < 0);
@@ -298,14 +298,14 @@ class PrenotazioneTest {
     }
 
     @Test
-    void compareToStessaDataInizioEAulaRestituisceZero() {
+    public void compareToStessaDataInizioEAulaRestituisceZero() {
         Prenotazione stessaFascia = prenota(giorno, 9, 12);
         assertEquals(0, prenotazione.compareTo(stessaFascia));
         assertEquals(0, stessaFascia.compareTo(prenotazione));
     }
 
     @Test
-    void ordinamentoElencoCronologico() {
+    public void ordinamentoElencoCronologico() {
         Prenotazione domani = prenota(giorno.plusDays(1), 8, 10);
         Prenotazione pomeriggio = prenota(giorno, 14, 16);
         Prenotazione inA1 = prenotazione.conAula(new Aula("A1", "Aula A1", "Edificio F", 0, 50));
@@ -332,7 +332,7 @@ class PrenotazioneTest {
      * riferimento, che devono quindi essere a loro volta serializzabili (`ED4`).
      */
     @Test
-    void prenotazioneSerializzataERilettaMantieneIDati() throws Exception {
+    public void prenotazioneSerializzataERilettaMantieneIDati() throws Exception {
         prenotazione.setSerie("S-1", LocalDate.of(2027, 1, 12));
 
         // Scrive la prenotazione in un buffer di byte, come farebbe PersistenzaSuFile su file.

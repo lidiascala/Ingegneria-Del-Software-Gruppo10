@@ -18,37 +18,37 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class DocenteTest {
+public class DocenteTest {
 
     private Docente docente;
 
     @BeforeEach
-    void setUp() {
+    public void setUp() {
         docente = new Docente("mario.rossi@unisa.it", "Mario", "Rossi");
     }
 
     // ---------- Costruttori e getter ----------
 
     @Test
-    void costruttoreInizializzaICampiAnagrafici() {
+    public void costruttoreInizializzaICampiAnagrafici() {
         assertEquals("mario.rossi@unisa.it", docente.getEmail());
         assertEquals("Mario", docente.getNome());
         assertEquals("Rossi", docente.getCognome());
     }
 
     @Test
-    void costruttorePubblicoGeneraUnIdNonNullo() {
+    public void costruttorePubblicoGeneraUnIdNonNullo() {
         assertNotNull(docente.getId());
     }
 
     @Test
-    void dueDocentiNuoviHannoIdDiversi() {
+    public void dueDocentiNuoviHannoIdDiversi() {
         Docente altro = new Docente("anna.bianchi@unisa.it", "Anna", "Bianchi");
         assertNotEquals(docente.getId(), altro.getId());
     }
 
     @Test
-    void costruttoreConIdConservaLIdRicevuto() {
+    public void costruttoreConIdConservaLIdRicevuto() {
         UUID id = UUID.randomUUID();
         Docente ricostruito = new Docente(id, "mario.rossi@unisa.it", "Mario", "Rossi");
         assertEquals(id, ricostruito.getId());
@@ -60,19 +60,19 @@ class DocenteTest {
     // ---------- Setter (FI7) ----------
 
     @Test
-    void setEmailAggiornaLEmail() {
+    public void setEmailAggiornaLEmail() {
         docente.setEmail("m.rossi@unisa.it");
         assertEquals("m.rossi@unisa.it", docente.getEmail());
     }
 
     @Test
-    void setNomeAggiornaIlNome() {
+    public void setNomeAggiornaIlNome() {
         docente.setNome("Marco");
         assertEquals("Marco", docente.getNome());
     }
 
     @Test
-    void setCognomeAggiornaIlCognome() {
+    public void setCognomeAggiornaIlCognome() {
         docente.setCognome("Russo");
         assertEquals("Russo", docente.getCognome());
     }
@@ -84,7 +84,7 @@ class DocenteTest {
      * allo stesso docente anche dopo il cambio di e-mail.
      */
     @Test
-    void modificaDellEmailNonCambiaLId() {
+    public void modificaDellEmailNonCambiaLId() {
         UUID idPrima = docente.getId();
         docente.setEmail("m.rossi@unisa.it");
         docente.setNome("Marco");
@@ -95,39 +95,39 @@ class DocenteTest {
     // ---------- compareTo (FI9) ----------
 
     @Test
-    void compareToOrdinaPerCognome() {
+    public void compareToOrdinaPerCognome() {
         Docente bianchi = new Docente("z@unisa.it", "Zeno", "Bianchi");
         assertTrue(bianchi.compareTo(docente) < 0);
         assertTrue(docente.compareTo(bianchi) > 0);
     }
 
     @Test
-    void compareToAParitaDiCognomeOrdinaPerNome() {
+    public void compareToAParitaDiCognomeOrdinaPerNome() {
         Docente anna = new Docente("z@unisa.it", "Anna", "Rossi");
         assertTrue(anna.compareTo(docente) < 0);
     }
 
     @Test
-    void compareToAParitaDiCognomeENomeOrdinaPerEmail() {
+    public void compareToAParitaDiCognomeENomeOrdinaPerEmail() {
         Docente omonimo = new Docente("a.rossi@unisa.it", "Mario", "Rossi");
         assertTrue(omonimo.compareTo(docente) < 0);
         assertTrue(docente.compareTo(omonimo) > 0);
     }
 
     @Test
-    void compareToStessiDatiRestituisceZero() {
+    public void compareToStessiDatiRestituisceZero() {
         Docente stessiDati = new Docente("mario.rossi@unisa.it", "Mario", "Rossi");
         assertEquals(0, docente.compareTo(stessiDati));
     }
 
     @Test
-    void compareToIgnoraMaiuscoleEMinuscole() {
+    public void compareToIgnoraMaiuscoleEMinuscole() {
         Docente maiuscolo = new Docente("MARIO.ROSSI@UNISA.IT", "MARIO", "ROSSI");
         assertEquals(0, docente.compareTo(maiuscolo));
     }
 
     @Test
-    void ordinamentoElencoPerCognomeNomeEmail() {
+    public void ordinamentoElencoPerCognomeNomeEmail() {
         Docente verdi = new Docente("l.verdi@unisa.it", "Luca", "Verdi");
         Docente rossiB = new Docente("b.rossi@unisa.it", "Mario", "Rossi");
         Docente rossiA = new Docente("a.rossi@unisa.it", "Mario", "Rossi");
@@ -156,7 +156,7 @@ class DocenteTest {
      * non ritroverebbero il proprio docente (`FI7`).
      */
     @Test
-    void docenteSerializzatoERilettoMantieneDatiEId() throws Exception {
+    public void docenteSerializzatoERilettoMantieneDatiEId() throws Exception {
         // Scrive il docente in un buffer di byte, come farebbe PersistenzaSuFile su file.
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(buffer)) {

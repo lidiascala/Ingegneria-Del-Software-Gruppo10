@@ -13,19 +13,19 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class AulaTest {
+public class AulaTest {
 
     private Aula aula;
 
     @BeforeEach
-    void setUp() {
+    public void setUp() {
         aula = new Aula("P1", "Aula P1", "Edificio F", 0, 50);
     }
 
     // ---------- Costruttore e getter ----------
 
     @Test
-    void costruttoreInizializzaTuttiICampi() {
+    public void costruttoreInizializzaTuttiICampi() {
         assertEquals("P1", aula.getCodice());
         assertEquals("Aula P1", aula.getNome());
         assertEquals("Edificio F", aula.getEdificio());
@@ -34,7 +34,7 @@ class AulaTest {
     }
 
     @Test
-    void pianoInterratoNegativoAccettato() {
+    public void pianoInterratoNegativoAccettato() {
         Aula interrata = new Aula("S1", "Laboratorio S1", "Edificio F", -1, 20);
         assertEquals(-1, interrata.getPiano());
     }
@@ -42,31 +42,31 @@ class AulaTest {
     // ---------- Setter (FI2) ----------
 
     @Test
-    void setNomeAggiornaIlNome() {
+    public void setNomeAggiornaIlNome() {
         aula.setNome("Aula Magna");
         assertEquals("Aula Magna", aula.getNome());
     }
 
     @Test
-    void setEdificioAggiornaLEdificio() {
+    public void setEdificioAggiornaLEdificio() {
         aula.setEdificio("Edificio E");
         assertEquals("Edificio E", aula.getEdificio());
     }
 
     @Test
-    void setPianoAggiornaIlPiano() {
+    public void setPianoAggiornaIlPiano() {
         aula.setPiano(2);
         assertEquals(2, aula.getPiano());
     }
 
     @Test
-    void setCapienzaAggiornaLaCapienza() {
+    public void setCapienzaAggiornaLaCapienza() {
         aula.setCapienza(120);
         assertEquals(120, aula.getCapienza());
     }
 
     @Test
-    void iSetterNonModificanoIlCodice() {
+    public void iSetterNonModificanoIlCodice() {
         aula.setNome("Altro nome");
         aula.setEdificio("Altro edificio");
         aula.setPiano(3);
@@ -77,33 +77,33 @@ class AulaTest {
     // ---------- compareTo (FI4) ----------
 
     @Test
-    void compareToCodiceMinoreRestituisceNegativo() {
+    public void compareToCodiceMinoreRestituisceNegativo() {
         Aula a = new Aula("A1", "Aula A1", "Edificio F", 0, 30);
         Aula b = new Aula("B1", "Aula B1", "Edificio F", 0, 30);
         assertTrue(a.compareTo(b) < 0);
     }
 
     @Test
-    void compareToCodiceMaggioreRestituiscePositivo() {
+    public void compareToCodiceMaggioreRestituiscePositivo() {
         Aula a = new Aula("A1", "Aula A1", "Edificio F", 0, 30);
         Aula b = new Aula("B1", "Aula B1", "Edificio F", 0, 30);
         assertTrue(b.compareTo(a) > 0);
     }
 
     @Test
-    void compareToStessoCodiceRestituisceZero() {
+    public void compareToStessoCodiceRestituisceZero() {
         Aula altra = new Aula("P1", "Nome diverso", "Edificio E", 1, 10);
         assertEquals(0, aula.compareTo(altra));
     }
 
     @Test
-    void compareToIgnoraMaiuscoleEMinuscole() {
+    public void compareToIgnoraMaiuscoleEMinuscole() {
         Aula minuscola = new Aula("p1", "Aula P1", "Edificio F", 0, 50);
         assertEquals(0, aula.compareTo(minuscola));
     }
 
     @Test
-    void ordinamentoElencoPerCodiceCaseInsensitive() {
+    public void ordinamentoElencoPerCodiceCaseInsensitive() {
         Aula c = new Aula("c2", "Aula C2", "Edificio F", 0, 30);
         Aula a = new Aula("A1", "Aula A1", "Edificio F", 0, 30);
         Aula b = new Aula("b1", "Aula B1", "Edificio F", 0, 30);
@@ -135,7 +135,7 @@ class AulaTest {
      * un campo non serializzabile, la scrittura fallirebbe e il test lo segnalerebbe.
      */
     @Test
-    void aulaSerializzataERilettaMantieneIDati() throws Exception {
+    public void aulaSerializzataERilettaMantieneIDati() throws Exception {
         // Piano diverso da 0: un campo perso verrebbe riletto come 0 e il test lo rileverebbe.
         Aula originale = new Aula("P1", "Aula P1", "Edificio F", 2, 50);
 
