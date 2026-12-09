@@ -5,6 +5,8 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.Serializable;
+
 /**
  * @class Aula
  * @brief Rappresenta un'aula del dipartimento universitario con i suoi dati identificativi e strutturali.
@@ -17,8 +19,10 @@ package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
  * @invariant `edificio != null && !edificio.trim().isEmpty()`
  * @invariant `capienza >= 1`
  */
-public class Aula implements Comparable<Aula> {
+public class Aula implements Comparable<Aula>,Serializable  {
 
+    private static final long serialVersionUID = 1L;
+    
     private String codice;
     private String nome;
     private String edificio;
@@ -38,7 +42,11 @@ public class Aula implements Comparable<Aula> {
      * @post L'oggetto `Aula` e inizializzato con i valori specificati.
      */
     public Aula(String codice, String nome, String edificio, int piano, int capienza) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.codice=codice;
+        this.nome=nome;
+        this.edificio=edificio;
+        this.piano=piano;
+        this.capienza=capienza;
     }
 
     /**
@@ -47,7 +55,7 @@ public class Aula implements Comparable<Aula> {
      * @return Il codice identificativo dell'aula.
      */
     public String getCodice() {
-        throw new UnsupportedOperationException("Da implementare");
+        return codice;
     }
 
     /**
@@ -56,7 +64,7 @@ public class Aula implements Comparable<Aula> {
      * @return Il nome dell'aula.
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return nome;
     }
 
     /**
@@ -65,7 +73,7 @@ public class Aula implements Comparable<Aula> {
      * @return La denominazione dell'edificio.
      */
     public String getEdificio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return edificio;
     }
 
     /**
@@ -74,7 +82,7 @@ public class Aula implements Comparable<Aula> {
      * @return Il numero del piano (`0` = piano terra, `< 0` = piano interrato).
      */
     public int getPiano() {
-        throw new UnsupportedOperationException("Da implementare");
+        return piano;
     }
 
     /**
@@ -83,7 +91,7 @@ public class Aula implements Comparable<Aula> {
      * @return Il numero di posti disponibili (`>= 1`).
      */
     public int getCapienza() {
-        throw new UnsupportedOperationException("Da implementare");
+        return capienza;
     }
 
     /**
@@ -94,7 +102,7 @@ public class Aula implements Comparable<Aula> {
      * @post Il nome dell'aula e aggiornato al nuovo valore.
      */
     void setNome(String nome) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.nome=nome;
     }
 
     /**
@@ -105,7 +113,7 @@ public class Aula implements Comparable<Aula> {
      * @post L'edificio dell'aula e aggiornato al nuovo valore.
      */
     void setEdificio(String edificio) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.edificio = edificio;
     }
 
     /**
@@ -115,7 +123,7 @@ public class Aula implements Comparable<Aula> {
      * @post Il piano dell'aula e aggiornato al nuovo valore.
      */
     void setPiano(int piano) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.piano=piano;
     }
 
     /**
@@ -126,7 +134,7 @@ public class Aula implements Comparable<Aula> {
      * @post La capienza dell'aula e aggiornata al nuovo valore.
      */
     void setCapienza(int capienza) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.capienza=capienza;
     }
 
     /**
@@ -140,6 +148,11 @@ public class Aula implements Comparable<Aula> {
      */
     @Override
     public int compareTo(Aula altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        return codice.compareToIgnoreCase(altra.getCodice());
+        /*if(codice.compareToIgnoreCase(altra.getCodice())==0)
+            return nome.compareToIgnoreCase(altra.getNome());
+          else
+            return codice.compareToIgnoreCase(altra.getCodice());
+        */
     }
 }
