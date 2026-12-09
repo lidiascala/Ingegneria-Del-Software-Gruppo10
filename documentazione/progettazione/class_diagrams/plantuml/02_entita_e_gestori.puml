@@ -12,6 +12,7 @@ hide empty members
 title Model — Entità e gestori
 
 class Prenotazione {
+  -{static} {readOnly} serialVersionUID : long = 1L
   -denominazione : String
   -partecipanti : int
   -data : LocalDate
@@ -99,7 +100,10 @@ interface Comparable<T> {
   +compareTo(altro: T) : int
 }
 
+interface "java.io.Serializable" as Serializable
+
 class Aula {
+  -{static} {readOnly} serialVersionUID : long = 1L
   -codice : String
   -nome : String
   -edificio : String
@@ -126,6 +130,7 @@ enum TipoAttivita {
 }
 
 class Docente {
+  -{static} {readOnly} serialVersionUID : long = 1L
   -email : String
   -nome : String
   -cognome : String
@@ -166,4 +171,7 @@ GestoreDocenti --> "1" Configurazione : configurazione
 Aula ..|> Comparable
 Docente ..|> Comparable
 Prenotazione ..|> Comparable
+Aula ..|> Serializable
+Docente ..|> Serializable
+Prenotazione ..|> Serializable
 @enduml

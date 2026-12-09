@@ -17,8 +17,9 @@
  * 
  * @par Entità e identità · FI7, FI17, FI18
  * Ogni prenotazione ha un’aula e un docente. I nuovi costruttori package-private
- * con id: UUID permettono a copiaProfonda(), sostituisci() e carica() di preservare
- * lo stesso identificatore {readOnly} anche dopo cambio di e-mail o di orario.
+ * con id: UUID permettono a copiaProfonda() e sostituisci() di preservare
+ * lo stesso identificatore {readOnly} anche dopo cambio di e-mail o di orario; in caricamento ObjectInputStream ripristina direttamente gli UUID.
+ * Aula, Docente e Prenotazione realizzano java.io.Serializable con serialVersionUID = 1L (TipoAttivita e gia serializzabile in quanto enum).
  * 
  * @par Intervalli e serie · FI17–FI18, FI20–FI22
  * Due fasce 10:00–11:00 e 11:00–12:00 sono compatibili. Conclusa se adesso ≥ fine.
@@ -41,7 +42,8 @@
  * 
  * @par File danneggiato, scrittura atomica e configurazione · FI26.2, FI19, NF8
  * Solo proseguiDopoDanno() attiva backupDanneggiatoPendente: prima del primo salva() si completa la copia di backup dell’originale. Scrittura su file
- * temporaneo e sostituzione atomica proteggono il file valido. CalcolatoreAlternative consulta Configurazione (1) e la causa di Conflitto.
+ * temporaneo e sostituzione atomica proteggono il file valido. DatiArchivio realizza java.io.Serializable con serialVersionUID = 1L (ED4).
+ * CalcolatoreAlternative consulta Configurazione (1) e la causa di Conflitto.
  * 
  * @section tavola4 4. Model — Eccezioni
  * 

@@ -13,13 +13,17 @@ import java.io.Serializable;
  *
  * Ogni aula e identificata univocamente dal proprio codice alfanumerico (`ED1.1`)
  * ed e ordinabile alfabeticamente per codice ignorando la distinzione tra maiuscole e minuscole (`FI4`).
+ * Implementa `Serializable` per consentire la persistenza binaria dell'archivio (`ED4`).
  *
  * @invariant `codice != null && !codice.trim().isEmpty()`
  * @invariant `nome != null && !nome.trim().isEmpty()`
  * @invariant `edificio != null && !edificio.trim().isEmpty()`
  * @invariant `capienza >= 1`
  */
-public class Aula implements Comparable<Aula>,Serializable  {
+
+public class Aula implements Comparable<Aula>, Serializable {
+
+    
 
     private static final long serialVersionUID = 1L;
     
