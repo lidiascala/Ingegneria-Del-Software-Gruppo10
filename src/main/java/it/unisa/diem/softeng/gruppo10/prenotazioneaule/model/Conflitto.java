@@ -6,6 +6,8 @@
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -17,9 +19,9 @@ import java.util.List;
  */
 public class Conflitto {
 
-    private CausaConflitto causa;
-    private LocalDate data;
-    private List<Prenotazione> prenotazioniInConflitto;
+    private final CausaConflitto causa;
+    private final LocalDate data;
+    private final List<Prenotazione> prenotazioniInConflitto;
 
     /**
      * @brief Costruisce un oggetto `Conflitto` per descrivere una data in sovrapposizione.
@@ -32,7 +34,9 @@ public class Conflitto {
      * @post L'oggetto espone i dettagli immutabili del conflitto rilevato.
      */
     public Conflitto(CausaConflitto causa, LocalDate data, List<Prenotazione> prenotazioniInConflitto) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.causa=causa;
+        this.data=data;
+        this.prenotazioniInConflitto=new ArrayList<>(prenotazioniInConflitto);
     }
 
     /**
@@ -41,7 +45,7 @@ public class Conflitto {
      * @return Valore di `CausaConflitto`.
      */
     public CausaConflitto getCausa() {
-        throw new UnsupportedOperationException("Da implementare");
+        return causa;
     }
 
     /**
@@ -50,15 +54,15 @@ public class Conflitto {
      * @return Data (`LocalDate`) del conflitto.
      */
     public LocalDate getData() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data;
     }
 
     /**
      * @brief Restituisce la lista delle prenotazioni gia registrate in conflitto.
      *
-     * @return Una `List<Prenotazione>` contenente le prenotazioni sovrapposte.
+     * @return Una `List<Prenotazione>` non modificabile contenente le prenotazioni sovrapposte.
      */
     public List<Prenotazione> getPrenotazioniInConflitto() {
-        throw new UnsupportedOperationException("Da implementare");
+       return Collections.unmodifiableList(prenotazioniInConflitto);
     }
-}
+}   

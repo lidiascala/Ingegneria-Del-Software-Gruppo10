@@ -6,6 +6,8 @@
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
 import java.time.LocalTime;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -32,18 +34,31 @@ public class Configurazione {
      *
      * @pre `orarioMassimo.isAfter(orarioMinimo)` e `dominiAmmessi` non vuoto.
      * @post L'oggetto contiene i parametri impostati e protegge l'insieme dei domini da modifiche esterne.
+     * @throws IllegalArgumentException se la fascia oraria non e valida o l'insieme dei domini e vuoto.
      */
     public Configurazione(LocalTime orarioMinimo, LocalTime orarioMassimo, Set<String> dominiAmmessi) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (orarioMinimo == null || orarioMassimo == null || !orarioMassimo.isAfter(orarioMinimo)) {
+            throw new IllegalArgumentException("Fascia oraria non valida");
+        }
+        if (dominiAmmessi == null || dominiAmmessi.isEmpty()) {
+            throw new IllegalArgumentException("Nessun dominio ammesso");
+        }
+        this.orarioMinimo = orarioMinimo;
+        this.orarioMassimo = orarioMassimo;
+        this.dominiAmmessi = new HashSet<>(dominiAmmessi);
+    
     }
 
     /**
-     * @brief Restituisce la configurazione predefinita prevista dal SRS (`08:00-20:00`, dominio `@unisa.it`).
+     * @brief Restituisce la configurazione predefinita prevista dal SRS (`08:00-20:00`, dominio `unisa.it`).
      *
      * @return Istanza di `Configurazione` con i valori di default (`ED5.1`, `ED5.2`).
      */
     public static Configurazione predefinita() {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalTime minimo = LocalTime.of(8, 0);
+        LocalTime massimo = LocalTime.of(20, 0);
+        Set<String> domini = Collections.singleton("unisa.it");
+        return new Configurazione(minimo, massimo, domini);
     }
 
     /**
@@ -52,7 +67,7 @@ public class Configurazione {
      * @return L'orario minimo (`LocalTime`).
      */
     public LocalTime getOrarioMinimo() {
-        throw new UnsupportedOperationException("Da implementare");
+        return orarioMinimo;
     }
 
     /**
@@ -61,7 +76,7 @@ public class Configurazione {
      * @return L'orario massimo (`LocalTime`).
      */
     public LocalTime getOrarioMassimo() {
-        throw new UnsupportedOperationException("Da implementare");
+        return orarioMassimo;
     }
 
     /**
@@ -72,7 +87,7 @@ public class Configurazione {
      * @return `true` se `inizio >= orarioMinimo`, `fine <= orarioMassimo` e `fine.isAfter(inizio)`.
      */
     public boolean isFasciaAmmessa(LocalTime inizio, LocalTime fine) {
-        throw new UnsupportedOperationException("Da implementare");
+        return !inizio.isBefore(orarioMinimo)&&!fine.isAfter(orarioMassimo)&&fine.isAfter(inizio);
     }
 
     /**
@@ -84,7 +99,31 @@ public class Configurazione {
      * @return `true` se l'e-mail appartiene a uno dei domini configurati.
      */
     public boolean isDominioAmmesso(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        // Verifica che l'indirizzo e-mail non sia nullo o vuoto.
+         if (email == null) {
+            return false;
+        }
+        String emailMinuscola = email.trim().toLowerCase();
+        // Individua la posizione dell'ultima chiocciola presente nell'indirizzo.
+        int posizioneChiocciola = emailMinuscola.lastIndexOf('@');
+        // Se non è presente una chiocciola, l'indirizzo non è valido.
+        if (posizioneChiocciola == -1) {
+            return false;
+        }
+        // Estrae il dominio: la parte dopo la chiocciola (ED2.1).
+        String dominio = emailMinuscola.substring(posizioneChiocciola+1);
+        for(String dominioAmmesso : dominiAmmessi){
+            String ammesso = dominioAmmesso.toLowerCase();
+            // Normalizza il dominio configurato: minuscolo e senza l'eventuale "@" iniziale,
+            // cosi il confronto funziona sia con "unisa.it" sia con "@unisa.it" (ED2.1, ED5.2).
+            if (ammesso.startsWith("@")) {
+                ammesso = ammesso.substring(1);
+            }
+            if (dominio.equals(ammesso)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -93,6 +132,7 @@ public class Configurazione {
      * @return Un `Set<String>` non modificabile contenente i domini configurati.
      */
     public Set<String> getDominiAmmessi() {
-        throw new UnsupportedOperationException("Da implementare");
+        return Collections.unmodifiableSet(dominiAmmessi);
     }
 }
+    

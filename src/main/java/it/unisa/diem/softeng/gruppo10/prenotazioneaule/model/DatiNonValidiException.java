@@ -32,6 +32,6 @@ public class DatiNonValidiException extends Exception {
      * @return Il nome del campo non valido.
      */
     public String getCampo() {
-        throw new UnsupportedOperationException("Da implementare");
+        return campo;
     }
 }

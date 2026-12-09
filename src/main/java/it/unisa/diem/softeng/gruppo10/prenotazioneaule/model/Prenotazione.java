@@ -29,8 +29,9 @@ import java.util.UUID;
 
 public class Prenotazione implements Comparable<Prenotazione>, Serializable {
 
-    private static final long serialVersionUID = 1L;
 
+    private static final long serialVersionUID = 1L;
+    
     private UUID id;
     private Aula aula;
     private Docente docente;
@@ -61,7 +62,17 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
 
     public Prenotazione(Aula aula, Docente docente, TipoAttivita tipo, String denominazione,
                         int partecipanti, LocalDate data, LocalTime oraInizio, LocalTime oraFine) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.aula=aula;
+        this.docente=docente;
+        this.data=data;
+        this.denominazione=denominazione;
+        this.tipo=tipo;
+        this.partecipanti=partecipanti;
+        this.oraInizio=oraInizio;
+        this.oraFine=oraFine;
+        this.id=UUID.randomUUID();
+        this.idSerie = null;
+        this.dataTermineSerie = null;
     }
 
     /**
@@ -81,7 +92,17 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      */
     Prenotazione(UUID id, Aula aula, Docente docente, TipoAttivita tipo, String denominazione,
                  int partecipanti, LocalDate data, LocalTime oraInizio, LocalTime oraFine) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.id = id;
+        this.aula = aula;
+        this.docente = docente;
+        this.tipo = tipo;
+        this.denominazione = denominazione;
+        this.partecipanti = partecipanti;
+        this.data = data;
+        this.oraInizio = oraInizio;
+        this.oraFine = oraFine;
+        this.idSerie = null;
+        this.dataTermineSerie = null;
     }
 
     /**
@@ -90,7 +111,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'oggetto `Aula` associato.
      */
     public Aula getAula() {
-        throw new UnsupportedOperationException("Da implementare");
+        return aula;
     }
 
     /**
@@ -99,7 +120,9 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'oggetto `Docente` responsabile.
      */
     public Docente getDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        
+        return docente;
+        
     }
 
     /**
@@ -108,7 +131,9 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return Il valore `TipoAttivita`.
      */
     public TipoAttivita getTipo() {
-        throw new UnsupportedOperationException("Da implementare");
+        
+        return tipo;
+        
     }
 
     /**
@@ -117,7 +142,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return La denominazione del corso o seminario.
      */
     public String getDenominazione() {
-        throw new UnsupportedOperationException("Da implementare");
+        return denominazione;
     }
 
     /**
@@ -126,7 +151,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return Il numero di partecipanti (`>= 1`).
      */
     public int getPartecipanti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return partecipanti;
     }
 
     /**
@@ -135,7 +160,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return La data (`LocalDate`).
      */
     public LocalDate getData() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data;
     }
 
     /**
@@ -144,7 +169,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'orario di inizio (`LocalTime`).
      */
     public LocalTime getOraInizio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return oraInizio;
     }
 
     /**
@@ -153,7 +178,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'orario di fine (`LocalTime`).
      */
     public LocalTime getOraFine() {
-        throw new UnsupportedOperationException("Da implementare");
+        return oraFine;
     }
 
     /**
@@ -162,7 +187,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'`idSerie` oppure `null` se la prenotazione e singola.
      */
     public String getIdSerie() {
-        throw new UnsupportedOperationException("Da implementare");
+        return idSerie;
     }
 
     /**
@@ -171,7 +196,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return La data di termine serie oppure `null` se la prenotazione e singola.
      */
     public LocalDate getDataTermineSerie() {
-        throw new UnsupportedOperationException("Da implementare");
+        return dataTermineSerie;
     }
 
     /**
@@ -180,7 +205,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return `LocalDateTime` di inizio prenotazione.
      */
     public LocalDateTime getInizio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data.atTime(oraInizio);
     }
 
     /**
@@ -189,7 +214,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return `LocalDateTime` di fine prenotazione.
      */
     public LocalDateTime getFine() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data.atTime(oraFine);
     }
 
     /**
@@ -198,7 +223,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return `true` se fa parte di una serie (`idSerie != null`), `false` se e singola.
      */
     public boolean isOccorrenza() {
-        throw new UnsupportedOperationException("Da implementare");
+        return idSerie!=null;
     }
 
     /**
@@ -211,7 +236,8 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre `adesso != null`
      */
     public boolean isIniziata(LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Da implementare");
+        //is before restituisce true se adesso è strettamente prima di inizio, e quindi noi invertiamo il risultato
+        return !adesso.isBefore(getInizio());
     }
 
     /**
@@ -224,7 +250,9 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre `altra != null`
      */
     public boolean siSovrapponeA(Prenotazione altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        return data.equals(altra.getData())
+            && oraInizio.isBefore(altra.getOraFine())
+            && altra.getOraInizio().isBefore(oraFine);
     }
 
     /**
@@ -237,7 +265,10 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre `data != null && inizio != null && fine != null && fine.isAfter(inizio)`
      */
     public Prenotazione conNuoviOrari(LocalDate data, LocalTime inizio, LocalTime fine) {
-        throw new UnsupportedOperationException("Da implementare");
+        Prenotazione copia = new Prenotazione(this.id, this.aula, this.docente, this.tipo, this.denominazione, this.partecipanti, data, inizio, fine);
+        copia.idSerie=this.idSerie;
+        copia.dataTermineSerie=this.dataTermineSerie;
+        return copia;
     }
 
     /**
@@ -248,21 +279,25 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre `aula != null`
      */
     public Prenotazione conAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        Prenotazione copia = new Prenotazione(this.id, aula, this.docente, this.tipo, this.denominazione, this.partecipanti, this.data, this.oraInizio, this.oraFine );
+        copia.idSerie=this.idSerie;
+        copia.dataTermineSerie=this.dataTermineSerie;
+        return copia;
     }
 
     /**
      * @brief Associa i metadati di ricorrenza alla prenotazione (accesso package-private).
      *
      * @param[in] idSerie Identificatore univoco della serie.
-     * @param[in] dataTermine Data finale della serie.
+     * @param[in] dataTermineSerie Data finale della serie.
      */
-    void setSerie(String idSerie, LocalDate dataTermine) {
-        throw new UnsupportedOperationException("Da implementare");
+    void setSerie(String idSerie, LocalDate dataTermineSerie) {
+        this.idSerie=idSerie;
+        this.dataTermineSerie=dataTermineSerie;
     }
 
     /**
-     * @brief Ordina cronologicamente le prenotazioni per data, ora di inizio e ora di fine (`FI14`).
+     * @brief Ordina cronologicamente le prenotazioni per data, ora di inizio e, a parità, codice dell'aula (FI14).
      *
      * @param[in] altra Altra prenotazione da confrontare.
      * @return Valore negativo, zero o positivo in base all'ordine temporale.
@@ -270,7 +305,16 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      */
     @Override
     public int compareTo(Prenotazione altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        int cmp = this.getData().compareTo(altra.getData());
+        if (cmp != 0) {
+            return cmp;
+        }
+
+        cmp = this.getOraInizio().compareTo(altra.getOraInizio());
+        if (cmp != 0) {
+            return cmp;
+        }
+        return this.aula.getCodice().compareToIgnoreCase(altra.getAula().getCodice());
     }
 
     /**
@@ -283,7 +327,8 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre `adesso != null`
      */
     public boolean isConclusa(LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Da implementare");
+        
+        return !adesso.isBefore(getFine());
     }
 
     /**
@@ -292,6 +337,6 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return L'`UUID` associato alla prenotazione.
      */
     public UUID getId() {
-        throw new UnsupportedOperationException("Da implementare");
+        return id;
     }
 }

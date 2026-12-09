@@ -29,6 +29,6 @@ public class EliminazioneNonConsentitaException extends Exception {
      * @return Conteggio delle prenotazioni in corso o future associate.
      */
     public int getNumeroPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return numeroPrenotazioni;
     }
 }

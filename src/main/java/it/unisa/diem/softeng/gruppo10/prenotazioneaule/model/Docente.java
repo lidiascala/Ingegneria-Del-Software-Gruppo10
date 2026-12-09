@@ -25,7 +25,7 @@ import java.util.UUID;
 public class Docente implements Comparable<Docente>, Serializable {
 
     private static final long serialVersionUID = 1L;
-
+    
     private UUID id;
     private String email;
     private String nome;
@@ -42,7 +42,10 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @post Viene assegnato un `UUID` univoco non nullo e i campi anagrafici sono inizializzati.
      */
     public Docente(String email, String nome, String cognome) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.email=email;
+        this.nome=nome;
+        this.cognome=cognome;
+        this.id=UUID.randomUUID();
     }
 
     /**
@@ -56,7 +59,10 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @param[in] cognome Cognome del docente.
      */
     Docente(UUID id, String email, String nome, String cognome) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.id=id;
+        this.email=email;
+        this.nome=nome;
+        this.cognome=cognome;
     }
 
     /**
@@ -65,7 +71,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @return La stringa contenente l'indirizzo e-mail.
      */
     public String getEmail() {
-        throw new UnsupportedOperationException("Da implementare");
+        return email;
     }
 
     /**
@@ -74,7 +80,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @return Il nome del docente.
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return nome;
     }
 
     /**
@@ -83,7 +89,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @return Il cognome del docente.
      */
     public String getCognome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return cognome;
     }
 
     /**
@@ -92,7 +98,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @param[in] email Nuova e-mail istituzionale valida.
      */
     void setEmail(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.email=email;
     }
 
     /**
@@ -101,7 +107,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @param[in] nome Nuovo nome del docente.
      */
     void setNome(String nome) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.nome=nome;
     }
 
     /**
@@ -110,11 +116,11 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @param[in] cognome Nuovo cognome del docente.
      */
     void setCognome(String cognome) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.cognome=cognome;
     }
 
     /**
-     * @brief Confronta due docenti per cognome e, a parita di cognome, per nome (`FI9`).
+     * @brief Confronta due docenti per cognome, a parita di cognome per nome e, a parita di entrambi, per e-mail (`FI9`).
      *
      * Il confronto e case-insensitive.
      *
@@ -124,7 +130,18 @@ public class Docente implements Comparable<Docente>, Serializable {
      */
     @Override
     public int compareTo(Docente altro) {
-        throw new UnsupportedOperationException("Da implementare");
+        
+        int cmp = cognome.compareToIgnoreCase(altro.getCognome());
+        if (cmp != 0) {
+            return cmp;
+        }
+        cmp = nome.compareToIgnoreCase(altro.getNome());
+        if (cmp != 0) {
+            return cmp;
+        }
+        return email.compareToIgnoreCase(altro.getEmail());
+    
+        
     }
 
     /**
@@ -133,6 +150,7 @@ public class Docente implements Comparable<Docente>, Serializable {
      * @return L'`UUID` associato al docente.
      */
     public UUID getId() {
-        throw new UnsupportedOperationException("Da implementare");
+        return id;
     }
 }
+    
