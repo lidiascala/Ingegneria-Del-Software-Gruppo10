@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,11 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * @brief Verifica il caricamento della configurazione esterna secondo FI27 ed ED5.
+ * @brief Verifica il caricamento dei parametri esterni e degli avvisi (FI27, ED5).
  *
- * Controlla la lettura dei parametri validi, l'applicazione dei valori
- * predefiniti e la gestione degli avvisi relativi all'ultima lettura.
- * Ogni test usa una directory temporanea dedicata.
+ * Ogni test usa una directory temporanea dedicata. I valori personalizzati
+ * differiscono dai predefiniti per rendere osservabile la lettura del file.
  *
  * @author Emanuele Picariello
  */
@@ -40,40 +41,37 @@ public class LettoreConfigurazioneTest {
     }
 
     @Test
-    public void leggiCaricaOrariEDominiConfiguratiSenzaAvvisi()
-            throws IOException {
+    public void leggiCaricaOrariEDominiConfiguratiSenzaAvvisi() throws IOException {
         Path file = scriviConfigurazione(
-                "orarioMinimo=09:15",
-                "orarioMassimo=18:45",
-                "dominiAmmessi=@campus.it,@docenti.it"
-        );
+                "orario.minimo=09:15",
+                "orario.massimo=18:45",
+                "domini.ammessi=@CAMPUS.IT,  @Docenti.IT");
 
         Configurazione configurazione = lettore.leggi(file.toString());
 
         assertAll(
                 () -> assertEquals(LocalTime.of(9, 15), configurazione.getOrarioMinimo()),
                 () -> assertEquals(LocalTime.of(18, 45), configurazione.getOrarioMassimo()),
-                () -> assertEquals(2, configurazione.getDominiAmmessi().size()),
-                () -> assertTrue(configurazione.isDominioAmmesso("mario@campus.it")),
+                () -> assertEquals(new HashSet<>(Arrays.asList("campus.it", "docenti.it")),
+                        configurazione.getDominiAmmessi()),
+                () -> assertTrue(configurazione.isDominioAmmesso("mario@CAMPUS.IT")),
                 () -> assertTrue(configurazione.isDominioAmmesso("anna@docenti.it")),
                 () -> assertFalse(configurazione.isDominioAmmesso("mario@unisa.it")),
-                () -> assertTrue(lettore.getAvvisi().isEmpty())
-        );
+                () -> assertTrue(lettore.getAvvisi().isEmpty()));
     }
 
     @Test
     public void leggiFileAssenteUsaIPredefinitiESegnalaUnAvviso() {
-        Path fileAssente = directoryTemporanea.resolve("assente.properties");
+        Path file = directoryTemporanea.resolve("assente.properties");
 
-        Configurazione configurazione = lettore.leggi(fileAssente.toString());
+        Configurazione configurazione = lettore.leggi(file.toString());
 
         verificaConfigurazionePredefinita(configurazione);
         assertFalse(lettore.getAvvisi().isEmpty());
     }
 
     @Test
-    public void leggiFileVuotoUsaIPredefinitiESegnalaUnAvviso()
-            throws IOException {
+    public void leggiFileVuotoUsaIPredefinitiESegnalaUnAvviso() throws IOException {
         Path file = scriviConfigurazione();
 
         Configurazione configurazione = lettore.leggi(file.toString());
@@ -85,96 +83,97 @@ public class LettoreConfigurazioneTest {
     @Test
     public void leggiSenzaOrariUsaLaFasciaPredefinitaEConservaIlDominio()
             throws IOException {
-        Path file = scriviConfigurazione("dominiAmmessi=@campus.it");
+        Path file = scriviConfigurazione("domini.ammessi=@campus.it");
 
         Configurazione configurazione = lettore.leggi(file.toString());
 
-        assertAll(
-                () -> assertEquals(LocalTime.of(8, 0), configurazione.getOrarioMinimo()),
-                () -> assertEquals(LocalTime.of(20, 0), configurazione.getOrarioMassimo()),
-                () -> assertTrue(configurazione.isDominioAmmesso("mario@campus.it")),
-                () -> assertFalse(configurazione.isDominioAmmesso("mario@unisa.it")),
-                () -> assertFalse(lettore.getAvvisi().isEmpty())
-        );
+        verificaFasciaPredefinita(configurazione);
+        assertTrue(configurazione.isDominioAmmesso("mario@campus.it"));
+        assertFalse(configurazione.isDominioAmmesso("mario@unisa.it"));
+        assertFalse(lettore.getAvvisi().isEmpty());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"09:00", "08:59", "25:00", "abc"})
-    public void leggiConOrarioMassimoNonValidoRipristinaSoloLaFascia(
-            String orarioMassimo) throws IOException {
+    @ValueSource(strings = {"09:00", "08:59"})
+    public void estremiUgualiOInvertitiRipristinanoLaFascia(String massimo)
+            throws IOException {
         Path file = scriviConfigurazione(
-                "orarioMinimo=09:00",
-                "orarioMassimo=" + orarioMassimo,
-                "dominiAmmessi=@campus.it"
-        );
+                "orario.minimo=09:00",
+                "orario.massimo=" + massimo,
+                "domini.ammessi=@campus.it");
 
         Configurazione configurazione = lettore.leggi(file.toString());
 
-        assertAll(
-                () -> assertEquals(LocalTime.of(8, 0), configurazione.getOrarioMinimo()),
-                () -> assertEquals(LocalTime.of(20, 0), configurazione.getOrarioMassimo()),
-                () -> assertTrue(configurazione.isDominioAmmesso("mario@campus.it")),
-                () -> assertFalse(configurazione.isDominioAmmesso("mario@unisa.it")),
-                () -> assertFalse(lettore.getAvvisi().isEmpty())
-        );
+        verificaFasciaPredefinita(configurazione);
+        assertTrue(configurazione.isDominioAmmesso("mario@campus.it"));
+        assertFalse(lettore.getAvvisi().isEmpty());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "dominiAmmessi="})
-    public void leggiConDominiAssentiOVuotiRipristinaSoloIlDominio(
-            String rigaDomini) throws IOException {
-        // Una riga vuota lascia assente la proprietà. "dominiAmmessi=" la dichiara vuota.
+    @ValueSource(strings = {"25:00", "abc"})
+    public void massimoIlleggibileUsaIlMassimoPredefinito(String massimo)
+            throws IOException {
         Path file = scriviConfigurazione(
-                "orarioMinimo=10:00",
-                "orarioMassimo=16:30",
-                rigaDomini
-        );
+                "orario.minimo=08:00",
+                "orario.massimo=" + massimo,
+                "domini.ammessi=@campus.it");
+
+        Configurazione configurazione = lettore.leggi(file.toString());
+
+        verificaFasciaPredefinita(configurazione);
+        assertTrue(configurazione.isDominioAmmesso("mario@campus.it"));
+        assertFalse(lettore.getAvvisi().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "domini.ammessi=", "domini.ammessi=@"})
+    public void leggiConDominiAssentiONonValidiRipristinaSoloIlDominio(String rigaDomini)
+            throws IOException {
+        Path file = scriviConfigurazione(
+                "orario.minimo=10:00",
+                "orario.massimo=16:30",
+                rigaDomini);
 
         Configurazione configurazione = lettore.leggi(file.toString());
 
         assertAll(
                 () -> assertEquals(LocalTime.of(10, 0), configurazione.getOrarioMinimo()),
                 () -> assertEquals(LocalTime.of(16, 30), configurazione.getOrarioMassimo()),
-                () -> assertEquals(1, configurazione.getDominiAmmessi().size()),
+                () -> assertEquals(Collections.singleton("unisa.it"), configurazione.getDominiAmmessi()),
                 () -> assertTrue(configurazione.isDominioAmmesso("mario@unisa.it")),
-                () -> assertFalse(lettore.getAvvisi().isEmpty())
-        );
+                () -> assertFalse(lettore.getAvvisi().isEmpty()));
     }
 
     @Test
-    public void secondaLetturaValidaAzzeraGliAvvisiDellaPrima()
-            throws IOException {
+    public void secondaLetturaValidaAzzeraGliAvvisiDellaPrima() throws IOException {
         Path file = directoryTemporanea.resolve("config.properties");
         lettore.leggi(file.toString());
-        assertFalse(lettore.getAvvisi().isEmpty(), "La prima lettura deve segnalare il file assente");
+        assertFalse(lettore.getAvvisi().isEmpty());
 
         scriviConfigurazione(
-                "orarioMinimo=09:00",
-                "orarioMassimo=17:00",
-                "dominiAmmessi=@campus.it"
-        );
+                "orario.minimo=09:00",
+                "orario.massimo=17:00",
+                "domini.ammessi=@campus.it");
         Configurazione configurazione = lettore.leggi(file.toString());
 
-        assertAll(
-                () -> assertEquals(LocalTime.of(9, 0), configurazione.getOrarioMinimo()),
-                () -> assertTrue(configurazione.isDominioAmmesso("mario@campus.it")),
-                () -> assertTrue(lettore.getAvvisi().isEmpty(),
-                        "Dopo una lettura valida gli avvisi precedenti devono essere eliminati")
-        );
+        assertEquals(LocalTime.of(9, 0), configurazione.getOrarioMinimo());
+        assertTrue(configurazione.isDominioAmmesso("mario@campus.it"));
+        assertTrue(lettore.getAvvisi().isEmpty());
     }
 
     private Path scriviConfigurazione(String... righe) throws IOException {
         Path file = directoryTemporanea.resolve("config.properties");
-        Files.write(file, Arrays.asList(righe), StandardCharsets.UTF_8);
-        return file;
+        return Files.write(file, Arrays.asList(righe), StandardCharsets.UTF_8);
+    }
+
+    private void verificaFasciaPredefinita(Configurazione configurazione) {
+        assertEquals(LocalTime.of(8, 0), configurazione.getOrarioMinimo());
+        assertEquals(LocalTime.of(20, 0), configurazione.getOrarioMassimo());
     }
 
     private void verificaConfigurazionePredefinita(Configurazione configurazione) {
-        assertAll(
-                () -> assertEquals(LocalTime.of(8, 0), configurazione.getOrarioMinimo()),
-                () -> assertEquals(LocalTime.of(20, 0), configurazione.getOrarioMassimo()),
-                () -> assertEquals(1, configurazione.getDominiAmmessi().size()),
-                () -> assertTrue(configurazione.isDominioAmmesso("mario@unisa.it"))
-        );
+        verificaFasciaPredefinita(configurazione);
+        assertEquals(Collections.singleton("unisa.it"), configurazione.getDominiAmmessi());
+        assertTrue(configurazione.isDominioAmmesso("mario@unisa.it"));
     }
 }
