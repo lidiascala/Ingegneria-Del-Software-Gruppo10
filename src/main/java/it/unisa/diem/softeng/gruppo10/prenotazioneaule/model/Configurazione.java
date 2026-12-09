@@ -90,10 +90,12 @@ public class Configurazione {
         return !inizio.isBefore(orarioMinimo)&&!fine.isAfter(orarioMassimo)&&fine.isAfter(inizio);
     }
 
-    /**
+     /**
      * @brief Verifica se il dominio di un indirizzo e-mail rientra tra quelli ammessi (`ED2.1`, `ED5.2`).
      *
-     * Il controllo sul dominio e case-insensitive.
+     * Il controllo sul dominio e case-insensitive. Il metodo non verifica il formato
+     * dell'indirizzo (una sola `@`, nessuno spazio): questo controllo spetta a
+     * `GestoreDocenti`, che lo esegue prima e segnala separatamente i due errori (`FI6`).
      *
      * @param[in] email Indirizzo e-mail da controllare.
      * @return `true` se l'e-mail appartiene a uno dei domini configurati.
