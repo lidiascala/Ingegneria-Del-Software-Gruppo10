@@ -14,6 +14,8 @@ import java.io.Serializable;
  * Ogni aula e identificata univocamente dal proprio codice alfanumerico (`ED1.1`)
  * ed e ordinabile alfabeticamente per codice ignorando la distinzione tra maiuscole e minuscole (`FI4`).
  * Implementa `Serializable` per consentire la persistenza binaria dell'archivio (`ED4`).
+ * La validazione dei dati (`ED1`) e responsabilita di `GestoreAule`, che lancia
+ * `DatiNonValidiException`; costruttore e setter assumono rispettate le precondizioni.
  *
  * @invariant `codice != null && !codice.trim().isEmpty()`
  * @invariant `nome != null && !nome.trim().isEmpty()`
