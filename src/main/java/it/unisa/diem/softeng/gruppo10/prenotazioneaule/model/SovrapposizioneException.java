@@ -5,6 +5,9 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -23,7 +26,9 @@ public class SovrapposizioneException extends Exception {
      */
     public SovrapposizioneException(List<Conflitto> conflitti) {
         super("Rilevata sovrapposizione con prenotazioni esistenti");
-        this.conflitti = conflitti;
+        List<Conflitto> copia = new ArrayList<>(conflitti);
+        copia.sort(Comparator.comparing(Conflitto::getData));
+        this.conflitti = Collections.unmodifiableList(copia);
     }
 
     /**
@@ -32,6 +37,6 @@ public class SovrapposizioneException extends Exception {
      * @return Una `List<Conflitto>` ordinata per data di occorrenza.
      */
     public List<Conflitto> getConflitti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return conflitti;
     }
 }
