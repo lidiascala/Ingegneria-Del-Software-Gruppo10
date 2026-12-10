@@ -5,7 +5,11 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  * @class GestoreDocenti
@@ -14,7 +18,7 @@ import java.util.List;
 public class GestoreDocenti {
 
     private List<Docente> docenti;
-    private Configurazione configurazione;
+    private final Configurazione configurazione;
 
     /**
      * @brief Costruisce il gestore dei docenti associato alla configurazione corrente dei domini (`ED5.2`).
@@ -23,7 +27,8 @@ public class GestoreDocenti {
      * @pre `configurazione != null`
      */
     public GestoreDocenti(Configurazione configurazione) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.configurazione = Objects.requireNonNull(configurazione, "Configurazione obbligatoria.");
+        this.docenti = new ArrayList<>();
     }
 
     /**
@@ -33,7 +38,13 @@ public class GestoreDocenti {
      * @throws DatiNonValidiException Se mancano dati obbligatori, l'e-mail non e valida/ammessa o e gia usata.
      */
     void inserisci(Docente docente) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (docente == null) {
+            throw new DatiNonValidiException("docente", "Il docente è obbligatorio.");
+        }
+
+        validaDati(docente.getNome(), docente.getCognome());
+        validaEmail(docente.getEmail());
+        docenti.add(docente);
     }
 
     /**
@@ -50,7 +61,16 @@ public class GestoreDocenti {
      */
     void modifica(String emailAttuale, String nome, String cognome, String nuovaEmail)
             throws ElementoNonTrovatoException, DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        Docente docente = trova(emailAttuale);
+        validaDati(nome, cognome);
+
+        if (!docente.getEmail().equalsIgnoreCase(nuovaEmail)) {
+            validaEmail(nuovaEmail);
+        }
+
+        docente.setNome(nome);
+        docente.setCognome(cognome);
+        docente.setEmail(nuovaEmail);
     }
 
     /**
@@ -61,7 +81,9 @@ public class GestoreDocenti {
      * @throws ElementoNonTrovatoException Se l'e-mail non corrisponde ad alcun docente.
      */
     Docente rimuovi(String email) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Da implementare");
+        Docente docente = trova(email);
+        docenti.remove(docente);
+        return docente;
     }
 
     /**
@@ -72,7 +94,13 @@ public class GestoreDocenti {
      * @throws ElementoNonTrovatoException Se nessun docente e associato a `email`.
      */
     public Docente trova(String email) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Da implementare");
+        for (Docente docente : docenti) {
+            if (docente.getEmail().equalsIgnoreCase(email)) {
+                return docente;
+            }
+        }
+
+        throw new ElementoNonTrovatoException("Docente non trovato: " + email);
     }
 
     /**
@@ -81,7 +109,9 @@ public class GestoreDocenti {
      * @return Una `List<Docente>` ordinata secondo `Docente.compareTo`.
      */
     public List<Docente> getElenco() {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Docente> elenco = new ArrayList<>(docenti);
+        Collections.sort(elenco);
+        return elenco;
     }
 
     /**
@@ -91,7 +121,21 @@ public class GestoreDocenti {
      * @return Una `List<Docente>` ordinata per cognome e nome.
      */
     public List<Docente> cercaPerCognome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (testo == null || testo.isEmpty()) {
+            return getElenco();
+        }
+
+        String criterio = testo.toLowerCase(Locale.ROOT);
+        List<Docente> risultati = new ArrayList<>();
+
+        for (Docente docente : docenti) {
+            if (docente.getCognome().toLowerCase(Locale.ROOT).contains(criterio)) {
+                risultati.add(docente);
+            }
+        }
+
+        Collections.sort(risultati);
+        return risultati;
     }
 
     /**
@@ -101,15 +145,44 @@ public class GestoreDocenti {
      * @return Una `List<Docente>` contenente l'eventuale risultato.
      */
     public List<Docente> cercaPerEmail(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (testo == null || testo.isEmpty()) {
+            return getElenco();
+        }
+
+        List<Docente> risultati = new ArrayList<>();
+
+        for (Docente docente : docenti) {
+            if (docente.getEmail().equalsIgnoreCase(testo)) {
+                risultati.add(docente);
+                break;
+            }
+        }
+
+        return risultati;
     }
 
     private void validaEmail(String email) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (email == null || !email.matches("[^@\\s\\p{Z}]+@[^@\\s\\p{Z}]+")) {
+            throw new DatiNonValidiException("email", "Il formato dell'e-mail non è valido.");
+        }
+
+        if (!configurazione.isDominioAmmesso(email)) {
+            throw new DatiNonValidiException("email", "Il dominio dell'e-mail non è ammesso.");
+        }
+
+        if (!cercaPerEmail(email).isEmpty()) {
+            throw new DatiNonValidiException("email", "L'e-mail è già associata a un docente.");
+        }
     }
 
     private void validaDati(String nome, String cognome) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (nome == null || nome.trim().isEmpty()) {
+            throw new DatiNonValidiException("nome", "Il nome del docente è obbligatorio.");
+        }
+
+        if (cognome == null || cognome.trim().isEmpty()) {
+            throw new DatiNonValidiException("cognome", "Il cognome del docente è obbligatorio.");
+        }
     }
 
     /**
@@ -118,6 +191,6 @@ public class GestoreDocenti {
      * @param[in] docenti Lista dei docenti da impostare.
      */
     void ripristina(List<Docente> docenti) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.docenti = new ArrayList<>(docenti);
     }
 }

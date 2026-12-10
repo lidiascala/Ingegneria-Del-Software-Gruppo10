@@ -5,6 +5,23 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.io.InvalidClassException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.OptionalDataException;
+import java.io.StreamCorruptedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
+
 /**
  * @class PersistenzaSuFile
  * @brief Gestisce lettura, scrittura atomica su file temporaneo e backup dell'archivio su file system locale (`ED4`, `NF7`, `NF8`).
@@ -13,6 +30,9 @@ package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
  * (`ObjectOutputStream` e `ObjectInputStream` su stream bufferizzati), senza dipendenze esterne (`IS1`, `NF1`).
  */
 public class PersistenzaSuFile implements Persistenza {
+
+    private static final DateTimeFormatter FORMATO_TIMESTAMP =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private String percorso;
 
@@ -23,7 +43,10 @@ public class PersistenzaSuFile implements Persistenza {
      * @pre `percorso != null && !percorso.trim().isEmpty()`
      */
     public PersistenzaSuFile(String percorso) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (percorso == null || percorso.trim().isEmpty()) {
+            throw new IllegalArgumentException("Il percorso del file di archivio non puo essere nullo o vuoto.");
+        }
+        this.percorso = percorso;
     }
 
     /**
@@ -33,7 +56,8 @@ public class PersistenzaSuFile implements Persistenza {
      */
     @Override
     public boolean esiste() {
-        throw new UnsupportedOperationException("Da implementare");
+        Path path = Paths.get(percorso);
+        return Files.isRegularFile(path) && Files.isReadable(path);
     }
 
     /**
@@ -47,7 +71,29 @@ public class PersistenzaSuFile implements Persistenza {
      */
     @Override
     public DatiArchivio carica() throws ArchivioDanneggiatoException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Path path = Paths.get(percorso);
+        if (!Files.isRegularFile(path)) {
+            throw new PersistenzaException("Impossibile leggere il file di archivio: file non trovato o non accessibile.", null);
+        }
+
+        try (ObjectInputStream ois = new ObjectInputStream(
+                new BufferedInputStream(Files.newInputStream(path)))) {
+            Object obj = ois.readObject();
+            if (obj == null) {
+                throw new ArchivioDanneggiatoException("Il file di archivio non contiene dati validi.", null);
+            }
+            if (!(obj instanceof DatiArchivio)) {
+                throw new ArchivioDanneggiatoException("Il contenuto del file di archivio non e valido.", null);
+            }
+            return (DatiArchivio) obj;
+        } catch (ArchivioDanneggiatoException ex) {
+            throw ex;
+        } catch (StreamCorruptedException | InvalidClassException | EOFException
+                | OptionalDataException | ClassNotFoundException | ClassCastException ex) {
+            throw new ArchivioDanneggiatoException("Il file di archivio risulta danneggiato o illeggibile.", ex);
+        } catch (IOException ex) {
+            throw new PersistenzaException("Errore durante la lettura del file di archivio.", ex);
+        }
     }
 
     /**
@@ -65,7 +111,43 @@ public class PersistenzaSuFile implements Persistenza {
      */
     @Override
     public void salva(DatiArchivio dati) throws PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Objects.requireNonNull(dati, "I dati da salvare non possono essere nulli.");
+
+        Path destinazione = Paths.get(percorso).toAbsolutePath().normalize();
+        if (Files.isDirectory(destinazione)) {
+            throw new PersistenzaException("Impossibile salvare l'archivio: il percorso indicato e una directory.", null);
+        }
+
+        Path directoryPadre = destinazione.getParent();
+        Path temporaneo = null;
+        try {
+            if (directoryPadre != null) {
+                Files.createDirectories(directoryPadre);
+            }
+            temporaneo = Files.createTempFile(
+                    directoryPadre,
+                    destinazione.getFileName().toString() + ".",
+                    ".tmp"
+            );
+
+            try (ObjectOutputStream oos = new ObjectOutputStream(
+                    new BufferedOutputStream(Files.newOutputStream(temporaneo)))) {
+                oos.writeObject(dati);
+                oos.flush();
+            }
+
+            Files.move(
+                    temporaneo,
+                    destinazione,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE
+            );
+        } catch (IOException ex) {
+            eliminaTemporaneoSilenziosamente(temporaneo);
+            throw new PersistenzaException(
+                    "Impossibile salvare l'archivio su file. Le modifiche non sono state salvate.", ex
+            );
+        }
     }
 
     /**
@@ -78,6 +160,37 @@ public class PersistenzaSuFile implements Persistenza {
      */
     @Override
     public void conservaCopiaDanneggiata() throws PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Path origine = Paths.get(percorso).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(origine)) {
+            throw new PersistenzaException("Impossibile creare la copia di backup: file originale non trovato.", null);
+        }
+
+        Path directoryPadre = origine.getParent();
+        String nomeBase = origine.getFileName().toString()
+                + ".corrotto-"
+                + LocalDateTime.now().format(FORMATO_TIMESTAMP);
+        Path backup = directoryPadre.resolve(nomeBase + ".bak");
+
+        int contatore = 1;
+        while (Files.exists(backup)) {
+            backup = directoryPadre.resolve(nomeBase + "-" + contatore + ".bak");
+            contatore++;
+        }
+
+        try {
+            Files.copy(origine, backup);
+        } catch (IOException ex) {
+            throw new PersistenzaException("Impossibile creare la copia di backup del file danneggiato.", ex);
+        }
+    }
+
+    private void eliminaTemporaneoSilenziosamente(Path temporaneo) {
+        if (temporaneo != null) {
+            try {
+                Files.deleteIfExists(temporaneo);
+            } catch (IOException ignored) {
+                // La pulizia del file temporaneo non deve mascherare l'eccezione principale
+            }
+        }
     }
 }

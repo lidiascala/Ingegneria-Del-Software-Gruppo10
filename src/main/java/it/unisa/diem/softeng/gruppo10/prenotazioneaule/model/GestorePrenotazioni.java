@@ -1,6 +1,7 @@
 /**
  * @file GestorePrenotazioni.java
- * @brief Gestore di dominio per prenotazioni singole, ricorrenti, conflitti e disponibilita.
+ * @brief Gestore di dominio per prenotazioni singole, ricorrenti,
+ * conflitti e disponibilità.
  * @author Emanuele Picariello
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
@@ -9,244 +10,468 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
 
 /**
  * @class GestorePrenotazioni
- * @brief Centralizza validazione temporale (`FI22`, `FI23`), vincoli di capienza (`FI24`),
- *        rilevamento dei conflitti (`FI20`, `FI21`, `FI25`), serie settimanali (`FI13`, `FI17`)
- *        e ricerca delle aule disponibili (`FI11`).
+ * @brief Gestisce la validazione delle prenotazioni, le serie settimanali,
+ * le sovrapposizioni e la disponibilità delle aule.
  */
 public class GestorePrenotazioni {
 
     private List<Prenotazione> prenotazioni;
-    private Configurazione configurazione;
-    private Clock orologio;
+    private final Configurazione configurazione;
+    private final Clock orologio;
 
     /**
-     * @brief Costruisce il gestore prenotazioni con configurazione e orologio iniettabile per i test (`NF4`).
-     *
-     * @param[in] configurazione Parametri correnti della fascia prenotabile (`ED5.1`).
-     * @param[in] orologio Sorgente temporale (`Clock`) per determinare il momento corrente in modo testabile.
-     * @pre `configurazione != null && orologio != null`
+     * @brief Costruisce un gestore vuoto con la configurazione e l'orologio indicati.
      */
     public GestorePrenotazioni(Configurazione configurazione, Clock orologio) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.configurazione = Objects.requireNonNull(configurazione);
+        this.orologio = Objects.requireNonNull(orologio);
+        this.prenotazioni = new ArrayList<>();
     }
 
     /**
-     * @brief Valida e inserisce una prenotazione singola verificando assenza di conflitti (`FI12`).
-     *
-     * @param[in] p Prenotazione da inserire.
-     * @throws DatiNonValidiException Se i dati violano `FI22`, `FI23` o `FI24`.
-     * @throws SovrapposizioneException Se l'inserimento viola `FI20` o `FI21`.
+     * @brief Inserisce una prenotazione singola valida e libera da conflitti.
      */
-    void inserisci(Prenotazione p) throws DatiNonValidiException, SovrapposizioneException {
-        throw new UnsupportedOperationException("Da implementare");
+    void inserisci(Prenotazione p)
+            throws DatiNonValidiException, SovrapposizioneException {
+        valida(p);
+
+        List<Conflitto> conflitti = verificaConflitti(p, null);
+        if (!conflitti.isEmpty()) {
+            throw new SovrapposizioneException(conflitti);
+        }
+
+        if (prenotazioni.stream().anyMatch(x -> x.getId().equals(p.getId()))) {
+            throw new DatiNonValidiException("id", "Identificativo già presente.");
+        }
+
+        prenotazioni.add(p);
     }
 
     /**
-     * @brief Inserisce atomicamente tutte le occorrenze di una serie verificandone i vincoli (`FI13`).
-     *
-     * @param[in] occorrenze Lista delle occorrenze da registrare.
-     * @throws DatiNonValidiException Se almeno un'occorrenza viola i vincoli statici.
-     * @throws SovrapposizioneException Se una o piu occorrenze generano conflitti.
+     * @brief Registra tutte le occorrenze solo dopo aver verificato
+     * i dati e i conflitti dell'intera richiesta.
      */
     void inserisciTutte(List<Prenotazione> occorrenze)
             throws DatiNonValidiException, SovrapposizioneException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (occorrenze == null || occorrenze.size() < 2) {
+            throw new DatiNonValidiException(
+                    "serie", "Servono almeno due occorrenze.");
+        }
+
+        Set<UUID> idUsati = new HashSet<>();
+        for (Prenotazione p : prenotazioni) {
+            idUsati.add(p.getId());
+        }
+
+        for (Prenotazione p : occorrenze) {
+            valida(p);
+            if (!idUsati.add(p.getId())) {
+                throw new DatiNonValidiException(
+                        "id", "Identificativo duplicato.");
+            }
+        }
+
+        List<Conflitto> conflitti = conflittiSerie(occorrenze);
+        if (!conflitti.isEmpty()) {
+            throw new SovrapposizioneException(conflitti);
+        }
+
+        prenotazioni.addAll(occorrenze);
     }
 
     /**
-     * @brief Sostituisce una prenotazione futura esistente con una nuova versione modificata (`FI18`).
-     *
-     * @param[in] originale Prenotazione da sostituire.
-     * @param[in] nuova Nuovi dati della prenotazione (che preservano `id` ed eventuale serie).
-     * @throws ElementoNonTrovatoException Se `originale` non e in archivio.
-     * @throws DatiNonValidiException Se `originale` e gia iniziata o `nuova` viola i vincoli di dominio.
-     * @throws SovrapposizioneException Se la modifica crea conflitti escludendo `originale`.
+     * @brief Modifica una prenotazione futura conservandone identità e serie.
      */
     void sostituisci(Prenotazione originale, Prenotazione nuova)
-            throws ElementoNonTrovatoException, DatiNonValidiException, SovrapposizioneException {
-        throw new UnsupportedOperationException("Da implementare");
+            throws ElementoNonTrovatoException, DatiNonValidiException,
+                   SovrapposizioneException {
+        for (int i = 0; i < prenotazioni.size(); i++) {
+            Prenotazione salvata = prenotazioni.get(i);
+
+            if (originale == null || !salvata.getId().equals(originale.getId())) {
+                continue;
+            }
+
+            if (salvata.isIniziata(adesso())) {
+                throw new DatiNonValidiException(
+                        "inizio", "Prenotazione già iniziata.");
+            }
+
+            valida(nuova);
+
+            if (!salvata.getId().equals(nuova.getId())
+                    || !Objects.equals(salvata.getIdSerie(), nuova.getIdSerie())
+                    || !Objects.equals(salvata.getDataTermineSerie(),
+                                       nuova.getDataTermineSerie())) {
+                throw new DatiNonValidiException(
+                        "id", "La modifica deve conservare identità e serie.");
+            }
+
+            List<Conflitto> conflitti = verificaConflitti(nuova, salvata);
+            if (!conflitti.isEmpty()) {
+                throw new SovrapposizioneException(conflitti);
+            }
+
+            prenotazioni.set(i, nuova);
+            return;
+        }
+
+        throw new ElementoNonTrovatoException("Prenotazione da modificare assente.");
     }
 
     /**
-     * @brief Rimuove una singola prenotazione (`FI16`).
-     *
-     * @param[in] p Prenotazione da eliminare.
-     * @throws ElementoNonTrovatoException Se `p` non e presente in archivio.
+     * @brief Rimuove la prenotazione identificata dal suo UUID.
      */
     void rimuovi(Prenotazione p) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (p == null || !prenotazioni.removeIf(x -> x.getId().equals(p.getId()))) {
+            throw new ElementoNonTrovatoException(
+                    "Prenotazione da rimuovere assente.");
+        }
     }
 
     /**
-     * @brief Cancella un'occorrenza futura di serie e tutte le occorrenze successive della stessa serie (`FI17`).
-     *
-     * @param[in] occorrenza Prima occorrenza futura da rimuovere insieme alle successive.
-     * @return Numero totale di occorrenze eliminate (`>= 1`).
-     * @throws ElementoNonTrovatoException Se `occorrenza` non esiste in archivio.
-     * @throws DatiNonValidiException Se `occorrenza` e singola o e gia iniziata.
+     * @brief Rimuove l'occorrenza futura scelta e le successive della stessa serie.
      */
     int rimuoviOccorrenzaESuccessive(Prenotazione occorrenza)
             throws ElementoNonTrovatoException, DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        Prenotazione scelta = null;
+        for (Prenotazione p : prenotazioni) {
+            if (occorrenza != null && p.getId().equals(occorrenza.getId())) {
+                scelta = p;
+                break;
+            }
+        }
+
+        if (scelta == null) {
+            throw new ElementoNonTrovatoException("Occorrenza assente.");
+        }
+        if (!scelta.isOccorrenza() || scelta.isIniziata(adesso())) {
+            throw new DatiNonValidiException(
+                    "serie", "Selezionare un'occorrenza futura.");
+        }
+
+        String serie = scelta.getIdSerie();
+        LocalDateTime da = scelta.getInizio();
+        int prima = prenotazioni.size();
+
+        prenotazioni.removeIf(p -> serie.equals(p.getIdSerie())
+                && !p.getInizio().isBefore(da));
+
+        return prima - prenotazioni.size();
     }
 
     /**
-     * @brief Rimuove le prenotazioni concluse associate all'aula indicata (`FI3`).
-     *
-     * @param[in] aula Aula eliminata dall'archivio.
+     * @brief Rimuove le prenotazioni concluse dell'aula indicata.
      */
     void rimuoviConcluse(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime ora = adesso();
+        prenotazioni.removeIf(p -> p.getAula().compareTo(aula) == 0
+                && p.isConclusa(ora));
     }
 
     /**
-     * @brief Rimuove le prenotazioni concluse associate al docente indicato (`FI8`).
-     *
-     * @param[in] docente Docente eliminato dall'archivio.
+     * @brief Rimuove le prenotazioni concluse del docente indicato.
      */
     void rimuoviConcluse(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime ora = adesso();
+        prenotazioni.removeIf(p -> p.getDocente().getId().equals(docente.getId())
+                && p.isConclusa(ora));
     }
 
     /**
-     * @brief Verifica i vincoli statici di validita su una prenotazione (`FI22`, `FI23`, `FI24`).
-     *
-     * @param[in] p Prenotazione da validare.
-     * @throws DatiNonValidiException Se almeno un vincolo non e soddisfatto.
+     * @brief Verifica dati obbligatori, capienza, fascia oraria e termine serie.
      */
     void valida(Prenotazione p) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (p == null || p.getAula() == null
+                || p.getDocente() == null || p.getTipo() == null) {
+            throw new DatiNonValidiException(
+                    "prenotazione", "Aula, docente e tipo sono obbligatori.");
+        }
+
+        if (p.getDenominazione() == null || p.getDenominazione().trim().isEmpty()) {
+            throw new DatiNonValidiException(
+                    "denominazione", "Indicare il nome dell'attività.");
+        }
+
+        if (p.getPartecipanti() < 1
+                || p.getPartecipanti() > p.getAula().getCapienza()) {
+            throw new DatiNonValidiException(
+                    "partecipanti", "Numero di partecipanti fuori dai limiti.");
+        }
+
+        LocalTime inizio = p.getOraInizio();
+        LocalTime fine = p.getOraFine();
+
+        if (p.getData() == null || inizio == null || fine == null
+                || inizio.getSecond() != 0 || fine.getSecond() != 0
+                || inizio.getNano() != 0 || fine.getNano() != 0
+                || !configurazione.isFasciaAmmessa(inizio, fine)) {
+            throw new DatiNonValidiException(
+                    "fascia", "Verificare data e orari della prenotazione.");
+        }
+
+        if (p.getInizio().isBefore(adesso())) {
+            throw new DatiNonValidiException(
+                    "inizio", "La prenotazione inizia nel passato.");
+        }
+
+        if (p.isOccorrenza() && (p.getDataTermineSerie() == null
+                || p.getData().isAfter(p.getDataTermineSerie()))) {
+            throw new DatiNonValidiException(
+                    "dataTermineSerie", "Data oltre il termine della serie.");
+        }
     }
 
     /**
-     * @brief Rileva eventuali conflitti di aula o docente rispetto alle prenotazioni esistenti (`FI20`, `FI21`).
-     *
-     * @param[in] p Prenotazione candidata.
-     * @param[in] esclusa Prenotazione da ignorare nel controllo (es. durante modifica `FI18`, oppure `null`).
-     * @return Lista dei conflitti rilevati (vuota se non ci sono sovrapposizioni).
+     * @brief Individua i conflitti di aula e docente per la prenotazione candidata.
+     * @param esclusa Prenotazione originale da escludere durante una modifica,
+     * oppure null durante un inserimento.
      */
     public List<Conflitto> verificaConflitti(Prenotazione p, Prenotazione esclusa) {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Prenotazione> coinvolte = new ArrayList<>();
+        boolean aulaOccupata = false;
+        boolean docenteImpegnato = false;
+
+        for (Prenotazione esistente : prenotazioni) {
+            if (esclusa != null && esclusa.getId().equals(esistente.getId())) {
+                continue;
+            }
+
+            if (p.siSovrapponeA(esistente)) {
+                boolean stessaAula = p.getAula().compareTo(esistente.getAula()) == 0;
+                boolean stessoDocente = p.getDocente().getId()
+                        .equals(esistente.getDocente().getId());
+
+                if (stessaAula || stessoDocente) {
+                    coinvolte.add(esistente);
+                    aulaOccupata |= stessaAula;
+                    docenteImpegnato |= stessoDocente;
+                }
+            }
+        }
+
+        if (coinvolte.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        CausaConflitto causa;
+        if (aulaOccupata && docenteImpegnato) {
+            causa = CausaConflitto.ENTRAMBI;
+        } else if (aulaOccupata) {
+            causa = CausaConflitto.AULA_OCCUPATA;
+        } else {
+            causa = CausaConflitto.DOCENTE_IMPEGNATO;
+        }
+
+        return Collections.singletonList(new Conflitto(causa, p.getData(), coinvolte));
     }
 
     /**
-     * @brief Genera la lista di occorrenze settimanali a partire dalla prima prenotazione fino a `dataTermine` (`FI13`, `FI22.2`).
-     *
-     * @param[in] prima Prima occorrenza della serie.
-     * @param[in] dataTermine Data limite (inclusa) della ricorrenza settimanale.
-     * @return Lista ordinata cronologicamente delle occorrenze generate (almeno 2).
-     * @throws DatiNonValidiException Se `dataTermine` dista meno di 7 giorni da `prima.getData()` o `prima` non e valida.
+     * @brief Genera le occorrenze ogni sette giorni fino al termine incluso.
      */
     public List<Prenotazione> generaOccorrenze(Prenotazione prima, LocalDate dataTermine)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        valida(prima);
+
+        if (dataTermine == null
+                || dataTermine.toEpochDay() - prima.getData().toEpochDay() < 7) {
+            throw new DatiNonValidiException("dataTermineSerie",
+                    "Servono almeno sette giorni dalla prima occorrenza.");
+        }
+
+        String idSerie = UUID.randomUUID().toString();
+        List<Prenotazione> serie = new ArrayList<>();
+        LocalDate data = prima.getData();
+
+        while (true) {
+            Prenotazione p = new Prenotazione(
+                    prima.getAula(), prima.getDocente(), prima.getTipo(),
+                    prima.getDenominazione(), prima.getPartecipanti(), data,
+                    prima.getOraInizio(), prima.getOraFine());
+
+            p.setSerie(idSerie, dataTermine);
+            serie.add(p);
+
+            if (dataTermine.toEpochDay() - data.toEpochDay() < 7) {
+                return serie;
+            }
+            data = data.plusWeeks(1);
+        }
     }
 
     /**
-     * @brief Conta quante occorrenze verrebbero rimosse cancellando da `occorrenza` in avanti (`IU19.1`).
-     *
-     * @param[in] occorrenza Occorrenza futura selezionata nella serie.
-     * @return Numero di occorrenze coinvolte (`0` se singola o gia iniziata).
+     * @brief Conta le occorrenze coinvolte nella cancellazione dalla selezione in avanti.
      */
     public int contaOccorrenzeDaRimuovere(Prenotazione occorrenza) {
-        throw new UnsupportedOperationException("Da implementare");
+        for (Prenotazione scelta : prenotazioni) {
+            if (occorrenza != null && scelta.getId().equals(occorrenza.getId())
+                    && scelta.isOccorrenza() && !scelta.isIniziata(adesso())) {
+                int totale = 0;
+
+                for (Prenotazione p : prenotazioni) {
+                    if (scelta.getIdSerie().equals(p.getIdSerie())
+                            && !p.getInizio().isBefore(scelta.getInizio())) {
+                        totale++;
+                    }
+                }
+                return totale;
+            }
+        }
+        return 0;
     }
 
     /**
-     * @brief Conta le prenotazioni in corso o future associate all'aula specificata (`FI3`).
-     *
-     * @param[in] aula Aula di riferimento.
-     * @return Numero di prenotazioni non ancora concluse nell'aula.
+     * @brief Conta le prenotazioni in corso o future dell'aula.
      */
     public int contaNonConcluse(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime ora = adesso();
+        int totale = 0;
+
+        for (Prenotazione p : prenotazioni) {
+            if (p.getAula().compareTo(aula) == 0 && !p.isConclusa(ora)) {
+                totale++;
+            }
+        }
+        return totale;
     }
 
     /**
-     * @brief Conta le prenotazioni in corso o future associate al docente specificato (`FI8`).
-     *
-     * @param[in] docente Docente di riferimento.
-     * @return Numero di prenotazioni non ancora concluse del docente.
+     * @brief Conta le prenotazioni in corso o future del docente.
      */
     public int contaNonConcluse(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime ora = adesso();
+        int totale = 0;
+
+        for (Prenotazione p : prenotazioni) {
+            if (p.getDocente().getId().equals(docente.getId()) && !p.isConclusa(ora)) {
+                totale++;
+            }
+        }
+        return totale;
     }
 
     /**
-     * @brief Restituisce il massimo numero di partecipanti previsti tra le prenotazioni non concluse di un'aula (`FI2`).
-     *
-     * @param[in] aula Aula da verificare prima di ridurne la capienza.
-     * @return Massimo numero di partecipanti (`0` se non ci sono prenotazioni non concluse).
+     * @brief Restituisce il massimo numero di partecipanti tra le prenotazioni
+     * non concluse dell'aula, oppure zero quando l'elenco è vuoto.
      */
     public int maxPartecipantiNonConcluse(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime ora = adesso();
+        int massimo = 0;
+
+        for (Prenotazione p : prenotazioni) {
+            if (p.getAula().compareTo(aula) == 0 && !p.isConclusa(ora)) {
+                massimo = Math.max(massimo, p.getPartecipanti());
+            }
+        }
+        return massimo;
     }
 
     /**
-     * @brief Restituisce tutte le prenotazioni ordinate cronologicamente per data e ora (`FI14`).
-     *
-     * @return Una `List<Prenotazione>` ordinata.
+     * @brief Restituisce tutte le prenotazioni ordinate per data, ora e codice aula.
      */
     public List<Prenotazione> getElenco() {
-        throw new UnsupportedOperationException("Da implementare");
+        return filtra(null, null);
     }
 
     /**
-     * @brief Filtra le prenotazioni per aula e/o docente mantenendo l'ordine cronologico (`FI15`).
-     *
-     * @param[in] aula Aula da filtrare oppure `null` per non filtrare per aula.
-     * @param[in] docente Docente da filtrare oppure `null` per non filtrare per docente.
-     * @return Una `List<Prenotazione>` filtrata e ordinata.
+     * @brief Restituisce le prenotazioni che soddisfano entrambi i filtri indicati.
+     * Un parametro null lascia libero il criterio corrispondente.
      */
     public List<Prenotazione> filtra(Aula aula, Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Prenotazione> risultati = new ArrayList<>();
+
+        for (Prenotazione p : prenotazioni) {
+            if ((aula == null || p.getAula().compareTo(aula) == 0)
+                    && (docente == null || p.getDocente().getId().equals(docente.getId()))) {
+                risultati.add(p);
+            }
+        }
+
+        Collections.sort(risultati);
+        return risultati;
     }
 
     /**
-     * @brief Individua le aule libere nella data e fascia oraria indicate con eventuale capienza minima (`FI11`).
-     *
-     * @param[in] aule Elenco complessivo delle aule candidate.
-     * @param[in] data Data richiesta.
-     * @param[in] inizio Ora di inizio richiesta.
-     * @param[in] fine Ora di fine richiesta.
-     * @param[in] capienzaMinima Capienza minima opzionale (`null` se non specificata, altrimenti `>= 1`).
-     * @return Lista delle aule disponibili ordinate per codice crescente (`FI4`).
-     * @throws DatiNonValidiException Se data/orari violano `FI22.1`, `FI22.3` o `FI23`, oppure `capienzaMinima < 1`.
+     * @brief Cerca le aule libere nella fascia richiesta, applicando
+     * l'eventuale soglia di capienza e ordinando i risultati per codice.
      */
-    public List<Aula> auleDisponibili(List<Aula> aule, LocalDate data, LocalTime inizio,
-                                      LocalTime fine, Integer capienzaMinima) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+    public List<Aula> auleDisponibili(List<Aula> aule, LocalDate data,
+            LocalTime inizio, LocalTime fine, Integer capienzaMinima)
+            throws DatiNonValidiException {
+        if (data == null || inizio == null || fine == null
+                || inizio.getSecond() != 0 || fine.getSecond() != 0
+                || inizio.getNano() != 0 || fine.getNano() != 0
+                || !configurazione.isFasciaAmmessa(inizio, fine)
+                || data.atTime(inizio).isBefore(adesso())) {
+            throw new DatiNonValidiException(
+                    "fascia", "La fascia richiesta non è valida.");
+        }
+
+        if (capienzaMinima != null && capienzaMinima < 1) {
+            throw new DatiNonValidiException(
+                    "capienzaMinima", "La capienza minima deve essere positiva.");
+        }
+
+        Set<String> occupate = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Prenotazione p : prenotazioni) {
+            if (data.equals(p.getData()) && inizio.isBefore(p.getOraFine())
+                    && p.getOraInizio().isBefore(fine)) {
+                occupate.add(p.getAula().getCodice());
+            }
+        }
+
+        List<Aula> libere = new ArrayList<>();
+        for (Aula aula : aule) {
+            if ((capienzaMinima == null || aula.getCapienza() >= capienzaMinima)
+                    && !occupate.contains(aula.getCodice())) {
+                libere.add(aula);
+            }
+        }
+
+        Collections.sort(libere);
+        return libere;
     }
 
     /**
-     * @brief Restituisce l'istante temporale corrente fornito dall'orologio configurato.
-     *
-     * @return `LocalDateTime` corrente.
+     * @brief Restituisce l'istante corrente secondo l'orologio del gestore.
      */
     public LocalDateTime adesso() {
-        throw new UnsupportedOperationException("Da implementare");
+        return LocalDateTime.now(orologio);
     }
 
     /**
-     * @brief Raccoglie tutti i conflitti delle singole occorrenze generate per una serie (`FI13.2`, `FI25`).
-     *
-     * @param[in] occorrenze Occorrenze della serie da verificare.
-     * @return Lista dei `Conflitto` rilevati per ciascuna data in conflitto.
+     * @brief Raccoglie i conflitti della serie prima di registrare le occorrenze.
      */
     public List<Conflitto> conflittiSerie(List<Prenotazione> occorrenze) {
-        throw new UnsupportedOperationException("Da implementare");
+        GestorePrenotazioni simulazione =
+                new GestorePrenotazioni(configurazione, orologio);
+        simulazione.ripristina(prenotazioni);
+
+        List<Conflitto> conflitti = new ArrayList<>();
+
+        for (Prenotazione p : occorrenze) {
+            conflitti.addAll(simulazione.verificaConflitti(p, null));
+            simulazione.prenotazioni.add(p);
+        }
+
+        return conflitti;
     }
 
     /**
-     * @brief Sostituisce l'elenco interno delle prenotazioni in fase di caricamento o rollback (package-private).
-     *
-     * @param[in] prenotazioni Lista delle prenotazioni da ripristinare.
+     * @brief Ripristina la lista delle prenotazioni dopo caricamento o rollback.
      */
     void ripristina(List<Prenotazione> prenotazioni) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.prenotazioni = new ArrayList<>(prenotazioni);
     }
 }

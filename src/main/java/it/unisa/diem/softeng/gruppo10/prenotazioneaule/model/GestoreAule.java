@@ -5,7 +5,11 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * @class GestoreAule
@@ -19,7 +23,7 @@ public class GestoreAule {
      * @brief Costruisce un gestore delle aule inizialmente vuoto.
      */
     public GestoreAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        this.aule = new ArrayList<>();
     }
 
     /**
@@ -29,7 +33,18 @@ public class GestoreAule {
      * @throws DatiNonValidiException Se i campi violano `ED1` o il codice e gia presente (case-insensitive).
      */
     void inserisci(Aula aula) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (aula == null) {
+            throw new DatiNonValidiException("aula", "L'aula da inserire è obbligatoria.");
+        }
+
+        String codice = aula.getCodice();
+        validaDati(codice, aula.getNome(), aula.getEdificio(), aula.getCapienza());
+
+        if (!cercaPerCodice(codice).isEmpty()) {
+            throw new DatiNonValidiException("codice", "Il codice aula è già presente.");
+        }
+
+        aule.add(aula);
     }
 
     /**
@@ -45,7 +60,13 @@ public class GestoreAule {
      */
     void modifica(String codice, String nome, String edificio, int piano, int capienza)
             throws ElementoNonTrovatoException, DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = trova(codice);
+        validaDati(aula.getCodice(), nome, edificio, capienza);
+
+        aula.setNome(nome);
+        aula.setEdificio(edificio);
+        aula.setPiano(piano);
+        aula.setCapienza(capienza);
     }
 
     /**
@@ -56,7 +77,16 @@ public class GestoreAule {
      * @throws ElementoNonTrovatoException Se il codice non esiste in archivio.
      */
     Aula rimuovi(String codice) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Da implementare");
+        Iterator<Aula> iteratore = aule.iterator();
+        while (iteratore.hasNext()) {
+            Aula aula = iteratore.next();
+            if (aula.getCodice().equalsIgnoreCase(codice)) {
+                iteratore.remove();
+                return aula;
+            }
+        }
+
+        throw new ElementoNonTrovatoException(codice);
     }
 
     /**
@@ -67,7 +97,12 @@ public class GestoreAule {
      * @throws ElementoNonTrovatoException Se nessuna aula ha il codice specificato.
      */
     public Aula trova(String codice) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> risultati = cercaPerCodice(codice);
+        if (risultati.isEmpty()) {
+            throw new ElementoNonTrovatoException(codice);
+        }
+
+        return risultati.get(0);
     }
 
     /**
@@ -76,7 +111,9 @@ public class GestoreAule {
      * @return Una `List<Aula>` ordinata secondo `Aula.compareTo`.
      */
     public List<Aula> getElenco() {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> elenco = new ArrayList<>(aule);
+        Collections.sort(elenco);
+        return elenco;
     }
 
     /**
@@ -86,7 +123,20 @@ public class GestoreAule {
      * @return Una `List<Aula>` ordinata come in `getElenco()`.
      */
     public List<Aula> cercaPerNome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> risultati = new ArrayList<>();
+        if (testo == null) {
+            return risultati;
+        }
+
+        String ricerca = testo.toLowerCase(Locale.ROOT);
+        for (Aula aula : aule) {
+            if (aula.getNome().toLowerCase(Locale.ROOT).contains(ricerca)) {
+                risultati.add(aula);
+            }
+        }
+
+        Collections.sort(risultati);
+        return risultati;
     }
 
     /**
@@ -96,7 +146,15 @@ public class GestoreAule {
      * @return Una `List<Aula>` contenente l'eventuale aula trovata (o vuota).
      */
     public List<Aula> cercaPerCodice(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> risultati = new ArrayList<>();
+        for (Aula aula : aule) {
+            if (aula.getCodice().equalsIgnoreCase(testo)) {
+                risultati.add(aula);
+                break;
+            }
+        }
+
+        return risultati;
     }
 
     /**
@@ -107,12 +165,38 @@ public class GestoreAule {
      * @throws DatiNonValidiException Se `capienza < 1`.
      */
     public List<Aula> cercaPerCapienzaMinima(int capienza) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (capienza < 1) {
+            throw new DatiNonValidiException(
+                    "capienza", "La capienza minima deve essere almeno 1.");
+        }
+
+        List<Aula> risultati = new ArrayList<>();
+        for (Aula aula : aule) {
+            if (aula.getCapienza() >= capienza) {
+                risultati.add(aula);
+            }
+        }
+
+        Collections.sort(risultati);
+        return risultati;
     }
 
     private void validaDati(String codice, String nome, String edificio, int capienza)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (codice == null || codice.isEmpty()
+                || !codice.codePoints().allMatch(Character::isLetterOrDigit)) {
+            throw new DatiNonValidiException(
+                    "codice", "Il codice aula deve contenere solo lettere e cifre.");
+        }
+        if (nome == null || nome.trim().isEmpty()) {
+            throw new DatiNonValidiException("nome", "Il nome dell'aula è obbligatorio.");
+        }
+        if (edificio == null || edificio.trim().isEmpty()) {
+            throw new DatiNonValidiException("edificio", "L'edificio è obbligatorio.");
+        }
+        if (capienza < 1) {
+            throw new DatiNonValidiException("capienza", "La capienza deve essere almeno 1.");
+        }
     }
 
     /**
@@ -121,6 +205,6 @@ public class GestoreAule {
      * @param[in] aule Lista delle aule da ripristinare.
      */
     void ripristina(List<Aula> aule) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.aule = new ArrayList<>(aule);
     }
 }
