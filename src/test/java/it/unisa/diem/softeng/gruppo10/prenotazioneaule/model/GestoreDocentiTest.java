@@ -55,8 +55,9 @@ public class GestoreDocentiTest {
 
         personalizzato.inserisci(anna);
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> personalizzato.inserisci(new Docente(EMAIL, "Eva", "Neri")));
+        assertEquals("email", errore.getCampo());
         assertEquals(Collections.singletonList(anna), personalizzato.getElenco());
     }
 
@@ -66,24 +67,26 @@ public class GestoreDocentiTest {
     public void rifiutaEmailMalformataODominioNonAmmesso(String email) {
         Docente docente = new Docente(email, "Anna", "Rossi");
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        assertEquals("email", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
     @Test
     public void inserimentoRifiutaNomeVuoto() {
-        verificaInserimentoRifiutato("", "Rossi");
+        verificaInserimentoRifiutato("nome", "", "Rossi");
     }
 
     @Test
     public void inserimentoRifiutaCognomeVuoto() {
-        verificaInserimentoRifiutato("Anna", "");
+        verificaInserimentoRifiutato("cognome", "Anna", "");
     }
 
-    private void verificaInserimentoRifiutato(String nome, String cognome) {
+    private void verificaInserimentoRifiutato(String campoAtteso, String nome, String cognome) {
         Docente docente = new Docente(EMAIL, nome, cognome);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(docente));
+        assertEquals(campoAtteso, errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -93,7 +96,8 @@ public class GestoreDocentiTest {
         gestore.inserisci(originale);
         Docente duplicato = new Docente("ANNA.ROSSI@UNISA.IT", "Eva", "Neri");
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(duplicato));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(duplicato));
+        assertEquals("email", errore.getCampo());
         assertSame(originale, gestore.trova(EMAIL));
         assertEquals(1, gestore.getElenco().size());
     }
@@ -120,39 +124,40 @@ public class GestoreDocentiTest {
 
     @Test
     public void modificaRifiutaDominioNonAmmesso() throws Exception {
-        verificaModificaRifiutata("Nuovo", "Cognome", "altro@esterno.example");
+        verificaModificaRifiutata("email", "Nuovo", "Cognome", "altro@esterno.example");
     }
 
     @Test
     public void modificaRifiutaEmailConDueChiocciole() throws Exception {
-        verificaModificaRifiutata("Nuovo", "Cognome", "errato@@unisa.it");
+        verificaModificaRifiutata("email", "Nuovo", "Cognome", "errato@@unisa.it");
     }
 
     @Test
     public void modificaRifiutaEmailGiaAssegnataIgnorandoLeMaiuscole()
             throws Exception {
-        verificaModificaRifiutata("Nuovo", "Cognome", "EVA@UNISA.IT");
+        verificaModificaRifiutata("email", "Nuovo", "Cognome", "EVA@UNISA.IT");
     }
 
     @Test
     public void modificaRifiutaNomeVuoto() throws Exception {
-        verificaModificaRifiutata("", "Cognome", "nuova@unisa.it");
+        verificaModificaRifiutata("nome", "", "Cognome", "nuova@unisa.it");
     }
 
     @Test
     public void modificaRifiutaCognomeVuoto() throws Exception {
-        verificaModificaRifiutata("Nuovo", "", "nuova@unisa.it");
+        verificaModificaRifiutata("cognome", "Nuovo", "", "nuova@unisa.it");
     }
 
-    private void verificaModificaRifiutata(String nome, String cognome,
+    private void verificaModificaRifiutata(String campoAtteso, String nome, String cognome,
             String nuovaEmail) throws Exception {
         Docente anna = new Docente(EMAIL, "Anna", "Rossi");
         Docente eva = new Docente("eva@unisa.it", "Eva", "Neri");
         gestore.inserisci(anna);
         gestore.inserisci(eva);
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.modifica(EMAIL, nome, cognome, nuovaEmail));
+        assertEquals(campoAtteso, errore.getCampo());
 
         assertSame(anna, gestore.trova(EMAIL));
         assertSame(eva, gestore.trova("eva@unisa.it"));
@@ -234,5 +239,14 @@ public class GestoreDocentiTest {
 
         assertEquals(Collections.singletonList(recuperato), gestore.getElenco());
         assertThrows(ElementoNonTrovatoException.class, () -> gestore.trova(EMAIL));
+    }
+
+    @Test
+    public void inserimentoOggettoNulloSegnalaUnErroreGenerale() {
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
+                () -> gestore.inserisci(null));
+
+        assertEquals("", errore.getCampo());
+        assertTrue(gestore.getElenco().isEmpty());
     }
 }

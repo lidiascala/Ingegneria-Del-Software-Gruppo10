@@ -48,7 +48,8 @@ public class GestoreAuleTest {
         Aula duplicata = new Aula("a101", "Laboratorio", "F3", 1, 30);
         gestore.inserisci(originale);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(duplicata));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(duplicata));
+        assertEquals("codice", errore.getCampo());
 
         assertSame(originale, gestore.trova("A101"));
         assertEquals(1, gestore.getElenco().size());
@@ -59,7 +60,8 @@ public class GestoreAuleTest {
     public void inserisciRifiutaCodiceVuotoONonAlfanumerico(String codice) {
         Aula aula = new Aula(codice, "Aula Magna", "F2", 0, 30);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        assertEquals("codice", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -67,7 +69,8 @@ public class GestoreAuleTest {
     public void inserisciRifiutaNomeVuoto() {
         Aula aula = new Aula("A101", "", "F2", 0, 30);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        assertEquals("nome", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -75,7 +78,8 @@ public class GestoreAuleTest {
     public void inserisciRifiutaEdificioVuoto() {
         Aula aula = new Aula("A101", "Aula Magna", "", 0, 30);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        assertEquals("edificio", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -84,7 +88,8 @@ public class GestoreAuleTest {
     public void inserisciRifiutaCapienzaInferioreAUno(int capienza) {
         Aula aula = new Aula("A101", "Laboratorio", "F2", 0, capienza);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(aula));
+        assertEquals("capienza", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -123,8 +128,9 @@ public class GestoreAuleTest {
     public void modificaConCapienzaNonValidaConservaTuttiIDati() throws Exception {
         gestore.inserisci(new Aula("A101", "Aula Alfa", "F2", 0, 30));
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.modifica("A101", "Nuovo nome", "F3", 2, 0));
+        assertEquals("capienza", errore.getCampo());
 
         Aula aula = gestore.trova("A101");
         assertAll(
@@ -212,8 +218,9 @@ public class GestoreAuleTest {
     @ParameterizedTest
     @ValueSource(ints = {0, -1})
     public void cercaPerCapienzaMinimaRifiutaSoglieInferioriAUno(int soglia) {
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.cercaPerCapienzaMinima(soglia));
+        assertEquals("capienza", errore.getCampo());
     }
 
     @Test
@@ -227,5 +234,14 @@ public class GestoreAuleTest {
         assertEquals(Collections.singletonList(recuperata), gestore.getElenco());
         assertThrows(ElementoNonTrovatoException.class,
                 () -> gestore.trova("A101"));
+    }
+
+    @Test
+    public void inserimentoOggettoNulloSegnalaUnErroreGenerale() {
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
+                () -> gestore.inserisci(null));
+
+        assertEquals("", errore.getCampo());
+        assertTrue(gestore.getElenco().isEmpty());
     }
 }

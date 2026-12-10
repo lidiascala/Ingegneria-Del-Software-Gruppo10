@@ -34,7 +34,8 @@ public class GestoreAule {
      */
     void inserisci(Aula aula) throws DatiNonValidiException {
         if (aula == null) {
-            throw new DatiNonValidiException("aula", "L'aula da inserire è obbligatoria.");
+            // Oggetto assente: il messaggio riguarda l’intero modulo.
+            throw new DatiNonValidiException("", "L'aula da inserire è obbligatoria.");
         }
 
         String codice = aula.getCodice();
