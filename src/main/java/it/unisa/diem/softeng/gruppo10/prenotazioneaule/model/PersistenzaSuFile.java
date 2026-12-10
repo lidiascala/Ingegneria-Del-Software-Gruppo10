@@ -5,6 +5,8 @@
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.EOFException;
@@ -76,8 +78,9 @@ public class PersistenzaSuFile implements Persistenza {
             throw new PersistenzaException("Impossibile leggere il file di archivio: file non trovato o non accessibile.", null);
         }
 
-        try (ObjectInputStream ois = new ObjectInputStream(
-                new BufferedInputStream(Files.newInputStream(path)))) {
+        try (InputStream fis = Files.newInputStream(path);
+             BufferedInputStream bis = new BufferedInputStream(fis);
+             ObjectInputStream ois = new ObjectInputStream(bis)) {
             Object obj = ois.readObject();
             if (obj == null) {
                 throw new ArchivioDanneggiatoException("Il file di archivio non contiene dati validi.", null);
@@ -130,8 +133,9 @@ public class PersistenzaSuFile implements Persistenza {
                     ".tmp"
             );
 
-            try (ObjectOutputStream oos = new ObjectOutputStream(
-                    new BufferedOutputStream(Files.newOutputStream(temporaneo)))) {
+            try (OutputStream fos = Files.newOutputStream(temporaneo);
+                 BufferedOutputStream bos = new BufferedOutputStream(fos);
+                 ObjectOutputStream oos = new ObjectOutputStream(bos)) {
                 oos.writeObject(dati);
                 oos.flush();
             }

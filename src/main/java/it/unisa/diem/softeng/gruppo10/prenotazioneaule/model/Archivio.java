@@ -2,10 +2,12 @@
  * @file Archivio.java
  * @brief Facciata principale del modello applicativo che coordina gestori, alternative e persistenza atomica.
  * @author Emanuele Picariello
+ * @author Manuel Sabato
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.model;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,7 +34,13 @@ public class Archivio {
      * @pre `persistenza != null && configurazione != null && orologio != null`
      */
     public Archivio(Persistenza persistenza, Configurazione configurazione, Clock orologio) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.persistenza = persistenza;
+        this.configurazione = configurazione;
+        this.aule = new GestoreAule();
+        this.docenti = new GestoreDocenti(configurazione);
+        this.prenotazioni = new GestorePrenotazioni(configurazione, orologio);
+        this.calcolatoreAlternative = new CalcolatoreAlternative(this.aule, this.prenotazioni, configurazione);
+        this.backupDanneggiatoPendente = false;
     }
 
     /**
@@ -42,14 +50,26 @@ public class Archivio {
      * @throws PersistenzaException Se si verifica un altro errore di lettura.
      */
     public void carica() throws ArchivioDanneggiatoException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (!persistenza.esiste()) {
+            inizializzaVuoto();
+            return;
+        }
+        DatiArchivio dati = persistenza.carica();
+        if (dati == null) {
+            throw new ArchivioDanneggiatoException("Archivio vuoto o danneggiato", null);
+        }
+        ripristina(dati);
+        this.backupDanneggiatoPendente = false;
     }
 
     /**
      * @brief Inizializza le collezioni di dominio come vuote in memoria.
      */
     public void inizializzaVuoto() {
-        throw new UnsupportedOperationException("Da implementare");
+        aule.ripristina(new ArrayList<>());
+        docenti.ripristina(new ArrayList<>());
+        prenotazioni.ripristina(new ArrayList<>());
+        this.backupDanneggiatoPendente = false;
     }
 
     /**
@@ -58,7 +78,7 @@ public class Archivio {
      * @return Istanza di `GestoreAule`.
      */
     public GestoreAule getAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule;
     }
 
     /**
@@ -67,7 +87,7 @@ public class Archivio {
      * @return Istanza di `GestoreDocenti`.
      */
     public GestoreDocenti getDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti;
     }
 
     /**
@@ -76,7 +96,7 @@ public class Archivio {
      * @return Istanza di `GestorePrenotazioni`.
      */
     public GestorePrenotazioni getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni;
     }
 
     /**
@@ -87,7 +107,9 @@ public class Archivio {
      * @throws PersistenzaException Se il salvataggio fallisce (stato ripristinato in memoria).
      */
     public void inserisciAula(Aula aula) throws DatiNonValidiException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio precedente = fotografa();
+        aule.inserisci(aula);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -104,7 +126,16 @@ public class Archivio {
      */
     public void modificaAula(String codice, String nome, String edificio, int piano, int capienza)
             throws ElementoNonTrovatoException, DatiNonValidiException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula esistente = aule.trova(codice);
+        int maxPartecipanti = prenotazioni.maxPartecipantiNonConcluse(esistente);
+        if (capienza >= 1 && capienza < maxPartecipanti) {
+            throw new DatiNonValidiException("capienza",
+                    "La capienza non puo essere inferiore ai partecipanti ("
+                            + maxPartecipanti + ") di una prenotazione in corso o futura");
+        }
+        DatiArchivio precedente = fotografa();
+        aule.modifica(codice, nome, edificio, piano, capienza);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -117,7 +148,15 @@ public class Archivio {
      */
     public void eliminaAula(String codice)
             throws ElementoNonTrovatoException, EliminazioneNonConsentitaException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula esistente = aule.trova(codice);
+        int attive = prenotazioni.contaNonConcluse(esistente);
+        if (attive > 0) {
+            throw new EliminazioneNonConsentitaException(attive);
+        }
+        DatiArchivio precedente = fotografa();
+        prenotazioni.rimuoviConcluse(esistente);
+        aule.rimuovi(codice);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -128,7 +167,9 @@ public class Archivio {
      * @throws PersistenzaException Se il salvataggio fallisce (stato ripristinato in memoria).
      */
     public void inserisciDocente(Docente docente) throws DatiNonValidiException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio precedente = fotografa();
+        docenti.inserisci(docente);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -144,7 +185,9 @@ public class Archivio {
      */
     public void modificaDocente(String emailAttuale, String nome, String cognome, String nuovaEmail)
             throws ElementoNonTrovatoException, DatiNonValidiException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio precedente = fotografa();
+        docenti.modifica(emailAttuale, nome, cognome, nuovaEmail);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -157,7 +200,15 @@ public class Archivio {
      */
     public void eliminaDocente(String email)
             throws ElementoNonTrovatoException, EliminazioneNonConsentitaException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        Docente esistente = docenti.trova(email);
+        int attive = prenotazioni.contaNonConcluse(esistente);
+        if (attive > 0) {
+            throw new EliminazioneNonConsentitaException(attive);
+        }
+        DatiArchivio precedente = fotografa();
+        prenotazioni.rimuoviConcluse(esistente);
+        docenti.rimuovi(email);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -171,7 +222,10 @@ public class Archivio {
      */
     public void inserisciPrenotazione(Prenotazione p)
             throws DatiNonValidiException, ElementoNonTrovatoException, SovrapposizioneException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        verificaRiferimenti(p);
+        DatiArchivio precedente = fotografa();
+        prenotazioni.inserisci(p);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -185,7 +239,15 @@ public class Archivio {
      */
     public void inserisciSerie(List<Prenotazione> occorrenze)
             throws DatiNonValidiException, ElementoNonTrovatoException, SovrapposizioneException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        if (occorrenze == null || occorrenze.isEmpty()) {
+            throw new DatiNonValidiException("occorrenze", "La serie deve contenere almeno una prenotazione");
+        }
+        for (Prenotazione p : occorrenze) {
+            verificaRiferimenti(p);
+        }
+        DatiArchivio precedente = fotografa();
+        prenotazioni.inserisciTutte(occorrenze);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -200,7 +262,10 @@ public class Archivio {
      */
     public void modificaPrenotazione(Prenotazione originale, Prenotazione nuova)
             throws ElementoNonTrovatoException, DatiNonValidiException, SovrapposizioneException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        verificaRiferimenti(nuova);
+        DatiArchivio precedente = fotografa();
+        prenotazioni.sostituisci(originale, nuova);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -212,7 +277,9 @@ public class Archivio {
      */
     public void cancellaPrenotazione(Prenotazione p)
             throws ElementoNonTrovatoException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio precedente = fotografa();
+        prenotazioni.rimuovi(p);
+        salvaORipristina(precedente);
     }
 
     /**
@@ -226,7 +293,10 @@ public class Archivio {
      */
     public int cancellaOccorrenzaESuccessive(Prenotazione occorrenza)
             throws ElementoNonTrovatoException, DatiNonValidiException, PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio precedente = fotografa();
+        int rimosse = prenotazioni.rimuoviOccorrenzaESuccessive(occorrenza);
+        salvaORipristina(precedente);
+        return rimosse;
     }
 
     /**
@@ -238,25 +308,56 @@ public class Archivio {
      * @return Lista di alternative valide (`0..2` elementi).
      */
     public List<Prenotazione> calcolaAlternative(Prenotazione richiesta, Conflitto conflittoData, Prenotazione esclusa) {
-        throw new UnsupportedOperationException("Da implementare");
+        return calcolatoreAlternative.calcola(richiesta, conflittoData, esclusa);
+    }
+
+    private void verificaRiferimenti(Prenotazione p) throws DatiNonValidiException, ElementoNonTrovatoException {
+        if (p == null) {
+            throw new DatiNonValidiException("prenotazione", "La prenotazione non puo essere nulla");
+        }
+        if (p.getAula() == null) {
+            throw new DatiNonValidiException("aula", "L'aula associata alla prenotazione e obbligatoria");
+        }
+        if (p.getDocente() == null) {
+            throw new DatiNonValidiException("docente", "Il docente responsabile della prenotazione e obbligatorio");
+        }
+        aule.trova(p.getAula().getCodice());
+        Docente registrato = docenti.trova(p.getDocente().getEmail());
+        if (!registrato.getId().equals(p.getDocente().getId())) {
+            throw new ElementoNonTrovatoException(p.getDocente().getEmail());
+        }
     }
 
     private void salvaORipristina(DatiArchivio precedente) throws PersistenzaException {
-        throw new UnsupportedOperationException("Da implementare");
+        try {
+            if (backupDanneggiatoPendente) {
+                persistenza.conservaCopiaDanneggiata();
+                backupDanneggiatoPendente = false;
+            }
+            DatiArchivio corrente = new DatiArchivio(
+                    aule.getElenco(), docenti.getElenco(), prenotazioni.getElenco());
+            persistenza.salva(corrente);
+        } catch (PersistenzaException e) {
+            ripristina(precedente);
+            throw e;
+        }
     }
 
     private DatiArchivio fotografa() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new DatiArchivio(aule.getElenco(), docenti.getElenco(), prenotazioni.getElenco()).copiaProfonda();
     }
 
     private void ripristina(DatiArchivio precedente) {
-        throw new UnsupportedOperationException("Da implementare");
+        aule.ripristina(precedente.getAule());
+        docenti.ripristina(precedente.getDocenti());
+        prenotazioni.ripristina(precedente.getPrenotazioni());
     }
 
     /**
      * @brief Prepara l'archivio vuoto dopo un errore di caricamento segnalando il backup al primo salvataggio (`FI26.2`).
      */
     public void proseguiDopoDanno() {
-        throw new UnsupportedOperationException("Da implementare");
+        inizializzaVuoto();
+        this.backupDanneggiatoPendente = true;
     }
 }

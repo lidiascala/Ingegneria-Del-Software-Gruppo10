@@ -22,3 +22,4 @@ Thumbs.db
 # Documentazione Doxygen rigenerabile dei diagrammi
 documentazione/progettazione/class_diagrams/build/
 documentazione/progettazione/sequence_diagrams/build/
+/nbproject/
