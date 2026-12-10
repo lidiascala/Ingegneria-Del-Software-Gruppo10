@@ -67,20 +67,20 @@ public class GestorePrenotazioniTest {
 
     @Test
     public void rifiutaInizioNelPassatoAncheSeFineFutura() {
-        verificaInserimentoNonValido(crea(aulaA, anna, OGGI, 9, 11, 20));
+        verificaInserimentoNonValido("oraInizio", crea(aulaA, anna, OGGI, 9, 11, 20));
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, 31})
     public void rifiutaNumeroPartecipantiFuoriLimite(int partecipanti) {
-        verificaInserimentoNonValido(
+        verificaInserimentoNonValido("partecipanti",
                 crea(aulaA, anna, DOMANI, 10, 11, partecipanti));
     }
 
     @ParameterizedTest
     @ValueSource(ints = {9, 10})
     public void rifiutaFinePrecedenteOUgualeAllInizio(int fine) {
-        verificaInserimentoNonValido(crea(aulaA, anna, DOMANI, 10, fine, 20));
+        verificaInserimentoNonValido("oraFine", crea(aulaA, anna, DOMANI, 10, fine, 20));
     }
 
     @Test
@@ -92,8 +92,8 @@ public class GestorePrenotazioniTest {
                 Clock.fixed(OGGI.atStartOfDay().toInstant(ZoneOffset.UTC),
                         ZoneOffset.UTC));
 
-        verificaInserimentoNonValido(crea(aulaA, anna, DOMANI, 8, 10, 20));
-        verificaInserimentoNonValido(crea(aulaA, anna, DOMANI, 16, 18, 20));
+        verificaInserimentoNonValido("oraInizio", crea(aulaA, anna, DOMANI, 8, 10, 20));
+        verificaInserimentoNonValido("oraFine", crea(aulaA, anna, DOMANI, 16, 18, 20));
 
         gestore.inserisci(crea(aulaA, anna, DOMANI, 9, 17, 20));
 
@@ -157,8 +157,9 @@ public class GestorePrenotazioniTest {
     public void serieRichiedeAlmenoSetteGiorni() throws Exception {
         Prenotazione prima = crea(aulaA, anna, DOMANI, 10, 11, 20);
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.generaOccorrenze(prima, DOMANI.plusDays(6)));
+        assertEquals("dataTermine", errore.getCampo());
         assertEquals(2, gestore.generaOccorrenze(prima, DOMANI.plusDays(7)).size());
     }
 
@@ -192,8 +193,9 @@ public class GestorePrenotazioniTest {
         valida.setSerie("serie-1", termine);
         invalida.setSerie("serie-1", termine);
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.inserisciTutte(Arrays.asList(valida, invalida)));
+        assertEquals("partecipanti", errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
@@ -219,8 +221,9 @@ public class GestorePrenotazioniTest {
         gestore.inserisci(singola);
 
         assertEquals(0, gestore.contaOccorrenzeDaRimuovere(singola));
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.rimuoviOccorrenzaESuccessive(singola));
+        assertEquals("occorrenze", errore.getCampo());
         assertEquals(Collections.singletonList(singola), gestore.getElenco());
     }
 
@@ -257,8 +260,9 @@ public class GestorePrenotazioniTest {
         Prenotazione inCorso = crea(aulaA, anna, OGGI, 9, 11, 20);
         gestore.ripristina(Collections.singletonList(inCorso));
 
-        assertThrows(DatiNonValidiException.class,
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
                 () -> gestore.sostituisci(inCorso, sposta(inCorso, DOMANI, 10, 11)));
+        assertEquals("oraInizio", errore.getCampo());
         assertEquals(Collections.singletonList(inCorso), gestore.getElenco());
     }
 
@@ -269,8 +273,9 @@ public class GestorePrenotazioniTest {
         gestore.inserisciTutte(serie);
         Prenotazione ultima = serie.get(1);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.sostituisci(
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.sostituisci(
                 ultima, sposta(ultima, ultima.getDataTermineSerie().plusDays(1), 10, 11)));
+        assertEquals("dataTermine", errore.getCampo());
         assertEquals(serie, gestore.getElenco());
     }
 
@@ -319,10 +324,12 @@ public class GestorePrenotazioniTest {
     public void disponibilitaRifiutaCapienzaZeroEFasciaPassata() {
         List<Aula> candidate = Collections.singletonList(aulaA);
 
-        assertThrows(DatiNonValidiException.class, () -> gestore.auleDisponibili(
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.auleDisponibili(
                 candidate, DOMANI, LocalTime.of(10, 0), LocalTime.of(11, 0), 0));
-        assertThrows(DatiNonValidiException.class, () -> gestore.auleDisponibili(
+        assertEquals("capienzaMinima", errore.getCampo());
+        DatiNonValidiException erroreOrario = assertThrows(DatiNonValidiException.class, () -> gestore.auleDisponibili(
                 candidate, OGGI, LocalTime.of(9, 0), LocalTime.of(11, 0), null));
+        assertEquals("oraInizio", erroreOrario.getCampo());
     }
 
     @Test
@@ -355,6 +362,80 @@ public class GestorePrenotazioniTest {
         assertEquals(Collections.singletonList(futura), gestore.getElenco());
     }
 
+    @Test
+    public void distingueICampiObbligatoriDellaPrenotazione() {
+        verificaInserimentoNonValido("", null);
+        verificaInserimentoNonValido("aula", crea(null, anna, DOMANI, 10, 11, 20));
+        verificaInserimentoNonValido("docente", crea(aulaA, null, DOMANI, 10, 11, 20));
+        verificaInserimentoNonValido("tipo", new Prenotazione(aulaA, anna, null,
+                "Reti", 20, DOMANI, LocalTime.of(10, 0), LocalTime.of(11, 0)));
+        verificaInserimentoNonValido("denominazione", new Prenotazione(
+                aulaA, anna, TipoAttivita.LEZIONE, " ", 20, DOMANI,
+                LocalTime.of(10, 0), LocalTime.of(11, 0)));
+    }
+
+    @Test
+    public void prenotazioneERicercaSegnalanoLoStessoCampoTemporale() {
+        LocalTime inizio = LocalTime.of(10, 0);
+        LocalTime fine = LocalTime.of(11, 0);
+        verificaCampoTemporale("data", null, inizio, fine);
+        verificaCampoTemporale("data", OGGI.minusDays(1), inizio, fine);
+        verificaCampoTemporale("oraInizio", DOMANI, null, fine);
+        verificaCampoTemporale("oraInizio", DOMANI, inizio.plusSeconds(1), fine);
+        verificaCampoTemporale("oraInizio", DOMANI, inizio.plusNanos(1), fine);
+        verificaCampoTemporale("oraInizio", DOMANI, LocalTime.of(7, 59), fine);
+        verificaCampoTemporale("oraFine", DOMANI, inizio, null);
+        verificaCampoTemporale("oraFine", DOMANI, inizio, fine.plusSeconds(1));
+        verificaCampoTemporale("oraFine", DOMANI, inizio, fine.plusNanos(1));
+        verificaCampoTemporale("oraFine", DOMANI, inizio, LocalTime.of(20, 1));
+        verificaCampoTemporale("oraFine", DOMANI, inizio, inizio);
+    }
+
+    private void verificaCampoTemporale(String campoAtteso, LocalDate data,
+            LocalTime inizio, LocalTime fine) {
+        Prenotazione p = new Prenotazione(aulaA, anna, TipoAttivita.LEZIONE,
+                "Reti", 20, data, inizio, fine);
+        verificaInserimentoNonValido(campoAtteso, p);
+
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
+                () -> gestore.auleDisponibili(Collections.singletonList(aulaA),
+                        data, inizio, fine, null));
+        assertEquals(campoAtteso, errore.getCampo());
+    }
+
+    @Test
+    public void serieIncompletaSegnalaOccorrenze() {
+        Prenotazione prima = crea(aulaA, anna, DOMANI, 10, 11, 20);
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class,
+                () -> gestore.inserisciTutte(Collections.singletonList(prima)));
+        assertEquals("occorrenze", errore.getCampo());
+
+        DatiNonValidiException elementoMancante = assertThrows(DatiNonValidiException.class,
+                () -> gestore.inserisciTutte(Arrays.asList(prima, null)));
+        assertEquals("occorrenze", elementoMancante.getCampo());
+        assertTrue(gestore.getElenco().isEmpty());
+    }
+
+    @Test
+    public void modificaDistingueIdentitaInternaETermineDellaSerie() throws Exception {
+        List<Prenotazione> serie = gestore.generaOccorrenze(
+                crea(aulaA, anna, DOMANI, 10, 11, 20), DOMANI.plusWeeks(1));
+        gestore.inserisciTutte(serie);
+        Prenotazione originale = serie.get(0);
+        Prenotazione altroId = crea(aulaA, anna, DOMANI, 11, 12, 20);
+
+        DatiNonValidiException identita = assertThrows(DatiNonValidiException.class,
+                () -> gestore.sostituisci(originale, altroId));
+        assertEquals("", identita.getCampo());
+
+        Prenotazione nuovoTermine = sposta(originale, DOMANI, 11, 12);
+        nuovoTermine.setSerie(originale.getIdSerie(), DOMANI.plusWeeks(2));
+        DatiNonValidiException termine = assertThrows(DatiNonValidiException.class,
+                () -> gestore.sostituisci(originale, nuovoTermine));
+        assertEquals("dataTermine", termine.getCampo());
+        assertEquals(serie, gestore.getElenco());
+    }
+
     private Prenotazione crea(Aula aula, Docente docente, LocalDate data,
             int inizio, int fine, int partecipanti) {
         return new Prenotazione(aula, docente, TipoAttivita.LEZIONE, "Reti",
@@ -369,8 +450,9 @@ public class GestorePrenotazioniTest {
         return nuova;
     }
 
-    private void verificaInserimentoNonValido(Prenotazione p) {
-        assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(p));
+    private void verificaInserimentoNonValido(String campoAtteso, Prenotazione p) {
+        DatiNonValidiException errore = assertThrows(DatiNonValidiException.class, () -> gestore.inserisci(p));
+        assertEquals(campoAtteso, errore.getCampo());
         assertTrue(gestore.getElenco().isEmpty());
     }
 
