@@ -39,7 +39,8 @@ public class GestoreDocenti {
      */
     void inserisci(Docente docente) throws DatiNonValidiException {
         if (docente == null) {
-            throw new DatiNonValidiException("docente", "Il docente è obbligatorio.");
+            // Oggetto assente: il messaggio riguarda l’intero modulo.
+            throw new DatiNonValidiException("", "Il docente è obbligatorio.");
         }
 
         validaDati(docente.getNome(), docente.getCognome());

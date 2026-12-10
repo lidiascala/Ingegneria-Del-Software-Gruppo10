@@ -52,7 +52,7 @@ public class GestorePrenotazioni {
         }
 
         if (prenotazioni.stream().anyMatch(x -> x.getId().equals(p.getId()))) {
-            throw new DatiNonValidiException("id", "Identificativo già presente.");
+            throw new DatiNonValidiException("", "Identificativo già presente.");
         }
 
         prenotazioni.add(p);
@@ -66,7 +66,7 @@ public class GestorePrenotazioni {
             throws DatiNonValidiException, SovrapposizioneException {
         if (occorrenze == null || occorrenze.size() < 2) {
             throw new DatiNonValidiException(
-                    "serie", "Servono almeno due occorrenze.");
+                    "occorrenze", "Servono almeno due occorrenze.");
         }
 
         Set<UUID> idUsati = new HashSet<>();
@@ -75,10 +75,13 @@ public class GestorePrenotazioni {
         }
 
         for (Prenotazione p : occorrenze) {
+            if (p == null) {
+                throw new DatiNonValidiException("occorrenze", "La serie contiene un’occorrenza mancante.");
+            }
             valida(p);
             if (!idUsati.add(p.getId())) {
                 throw new DatiNonValidiException(
-                        "id", "Identificativo duplicato.");
+                        "", "Identificativo duplicato.");
             }
         }
 
@@ -105,17 +108,20 @@ public class GestorePrenotazioni {
 
             if (salvata.isIniziata(adesso())) {
                 throw new DatiNonValidiException(
-                        "inizio", "Prenotazione già iniziata.");
+                        "oraInizio", "Prenotazione già iniziata.");
             }
 
             valida(nuova);
 
             if (!salvata.getId().equals(nuova.getId())
-                    || !Objects.equals(salvata.getIdSerie(), nuova.getIdSerie())
-                    || !Objects.equals(salvata.getDataTermineSerie(),
-                                       nuova.getDataTermineSerie())) {
+                    || !Objects.equals(salvata.getIdSerie(), nuova.getIdSerie())) {
                 throw new DatiNonValidiException(
-                        "id", "La modifica deve conservare identità e serie.");
+                        "", "La modifica deve conservare identità e serie.");
+            }
+
+            if (!Objects.equals(salvata.getDataTermineSerie(), nuova.getDataTermineSerie())) {
+                throw new DatiNonValidiException(
+                        "dataTermine", "La modifica deve conservare il termine della serie.");
             }
 
             List<Conflitto> conflitti = verificaConflitti(nuova, salvata);
@@ -158,7 +164,7 @@ public class GestorePrenotazioni {
         }
         if (!scelta.isOccorrenza() || scelta.isIniziata(adesso())) {
             throw new DatiNonValidiException(
-                    "serie", "Selezionare un'occorrenza futura.");
+                    "occorrenze", "Selezionare un'occorrenza futura.");
         }
 
         String serie = scelta.getIdSerie();
@@ -193,10 +199,17 @@ public class GestorePrenotazioni {
      * @brief Verifica dati obbligatori, capienza, fascia oraria e termine serie.
      */
     void valida(Prenotazione p) throws DatiNonValidiException {
-        if (p == null || p.getAula() == null
-                || p.getDocente() == null || p.getTipo() == null) {
-            throw new DatiNonValidiException(
-                    "prenotazione", "Aula, docente e tipo sono obbligatori.");
+        if (p == null) {
+            throw new DatiNonValidiException("", "La prenotazione è obbligatoria.");
+        }
+        if (p.getAula() == null) {
+            throw new DatiNonValidiException("aula", "Selezionare un’aula.");
+        }
+        if (p.getDocente() == null) {
+            throw new DatiNonValidiException("docente", "Selezionare un docente.");
+        }
+        if (p.getTipo() == null) {
+            throw new DatiNonValidiException("tipo", "Selezionare il tipo di attività.");
         }
 
         if (p.getDenominazione() == null || p.getDenominazione().trim().isEmpty()) {
@@ -210,26 +223,12 @@ public class GestorePrenotazioni {
                     "partecipanti", "Numero di partecipanti fuori dai limiti.");
         }
 
-        LocalTime inizio = p.getOraInizio();
-        LocalTime fine = p.getOraFine();
-
-        if (p.getData() == null || inizio == null || fine == null
-                || inizio.getSecond() != 0 || fine.getSecond() != 0
-                || inizio.getNano() != 0 || fine.getNano() != 0
-                || !configurazione.isFasciaAmmessa(inizio, fine)) {
-            throw new DatiNonValidiException(
-                    "fascia", "Verificare data e orari della prenotazione.");
-        }
-
-        if (p.getInizio().isBefore(adesso())) {
-            throw new DatiNonValidiException(
-                    "inizio", "La prenotazione inizia nel passato.");
-        }
+        validaDataEOre(p.getData(), p.getOraInizio(), p.getOraFine());
 
         if (p.isOccorrenza() && (p.getDataTermineSerie() == null
                 || p.getData().isAfter(p.getDataTermineSerie()))) {
             throw new DatiNonValidiException(
-                    "dataTermineSerie", "Data oltre il termine della serie.");
+                    "dataTermine", "Data oltre il termine della serie.");
         }
     }
 
@@ -286,7 +285,7 @@ public class GestorePrenotazioni {
 
         if (dataTermine == null
                 || dataTermine.toEpochDay() - prima.getData().toEpochDay() < 7) {
-            throw new DatiNonValidiException("dataTermineSerie",
+            throw new DatiNonValidiException("dataTermine",
                     "Servono almeno sette giorni dalla prima occorrenza.");
         }
 
@@ -409,14 +408,7 @@ public class GestorePrenotazioni {
     public List<Aula> auleDisponibili(List<Aula> aule, LocalDate data,
             LocalTime inizio, LocalTime fine, Integer capienzaMinima)
             throws DatiNonValidiException {
-        if (data == null || inizio == null || fine == null
-                || inizio.getSecond() != 0 || fine.getSecond() != 0
-                || inizio.getNano() != 0 || fine.getNano() != 0
-                || !configurazione.isFasciaAmmessa(inizio, fine)
-                || data.atTime(inizio).isBefore(adesso())) {
-            throw new DatiNonValidiException(
-                    "fascia", "La fascia richiesta non è valida.");
-        }
+        validaDataEOre(data, inizio, fine);
 
         if (capienzaMinima != null && capienzaMinima < 1) {
             throw new DatiNonValidiException(
@@ -441,6 +433,36 @@ public class GestorePrenotazioni {
 
         Collections.sort(libere);
         return libere;
+    }
+
+    /**
+     * @brief Controlla i campi temporali comuni al form e alla ricerca disponibilità.
+     */
+    private void validaDataEOre(LocalDate data, LocalTime inizio, LocalTime fine)
+            throws DatiNonValidiException {
+        LocalDateTime ora = adesso();
+        if (data == null || data.isBefore(ora.toLocalDate())) {
+            throw new DatiNonValidiException("data", "Indicare la data odierna o una data futura.");
+        }
+        if (inizio == null || inizio.getSecond() != 0 || inizio.getNano() != 0) {
+            throw new DatiNonValidiException("oraInizio", "Indicare l’ora di inizio in ore e minuti.");
+        }
+        if (inizio.isBefore(configurazione.getOrarioMinimo())
+                || !inizio.isBefore(configurazione.getOrarioMassimo())) {
+            throw new DatiNonValidiException("oraInizio", "L’inizio è fuori dalla fascia prenotabile.");
+        }
+        if (data.atTime(inizio).isBefore(ora)) {
+            throw new DatiNonValidiException("oraInizio", "L’ora di inizio è già trascorsa.");
+        }
+        if (fine == null || fine.getSecond() != 0 || fine.getNano() != 0) {
+            throw new DatiNonValidiException("oraFine", "Indicare l’ora di fine in ore e minuti.");
+        }
+        if (!fine.isAfter(inizio)) {
+            throw new DatiNonValidiException("oraFine", "La fine deve essere successiva all’inizio.");
+        }
+        if (!configurazione.isFasciaAmmessa(inizio, fine)) {
+            throw new DatiNonValidiException("oraFine", "La fine supera il limite della fascia prenotabile.");
+        }
     }
 
     /**
