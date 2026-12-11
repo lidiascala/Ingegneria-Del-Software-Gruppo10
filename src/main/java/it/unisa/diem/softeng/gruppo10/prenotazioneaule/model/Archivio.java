@@ -263,8 +263,22 @@ public class Archivio {
     public void modificaPrenotazione(Prenotazione originale, Prenotazione nuova)
             throws ElementoNonTrovatoException, DatiNonValidiException, SovrapposizioneException, PersistenzaException {
         verificaRiferimenti(nuova);
+        Prenotazione daSalvare = nuova;
+        if (originale != null) {
+            daSalvare = new Prenotazione(
+                    originale.getId(),
+                    nuova.getAula(),
+                    nuova.getDocente(),
+                    nuova.getTipo(),
+                    nuova.getDenominazione(),
+                    nuova.getPartecipanti(),
+                    nuova.getData(),
+                    nuova.getOraInizio(),
+                    nuova.getOraFine());
+            daSalvare.setSerie(originale.getIdSerie(), originale.getDataTermineSerie());
+        }
         DatiArchivio precedente = fotografa();
-        prenotazioni.sostituisci(originale, nuova);
+        prenotazioni.sostituisci(originale, daSalvare);
         salvaORipristina(precedente);
     }
 

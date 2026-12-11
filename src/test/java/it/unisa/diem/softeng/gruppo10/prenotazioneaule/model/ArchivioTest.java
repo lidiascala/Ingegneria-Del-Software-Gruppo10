@@ -456,4 +456,28 @@ public class ArchivioTest {
         assertEquals(1, archivio.getPrenotazioni().getElenco().size());
         assertEquals(conclusa.getId(), archivio.getPrenotazioni().getElenco().get(0).getId());
     }
+
+    @Test
+    public void modificaPrenotazionePreservaIdESerieDaNuovaIstanza() throws Exception {
+        preparaBase();
+        archivio.inserisciDocente(docenteBianchi);
+        LocalDate termine = dataFutura.plusWeeks(1);
+        Prenotazione prima = creaPrenotazione(aulaP1, docenteRossi, dataFutura, 9, 11, 25);
+        archivio.inserisciSerie(archivio.getPrenotazioni().generaOccorrenze(prima, termine));
+
+        Prenotazione originale = archivio.getPrenotazioni().getElenco().get(0);
+        Prenotazione nuovaIstanza = new Prenotazione(
+                aulaP1, docenteBianchi, TipoAttivita.ESAME, "Esame Finale", 35,
+                dataFutura.plusDays(1), LocalTime.of(14, 0), LocalTime.of(16, 0));
+
+        archivio.modificaPrenotazione(originale, nuovaIstanza);
+
+        Prenotazione salvata = archivio.getPrenotazioni().getElenco().get(0);
+        assertEquals(originale.getId(), salvata.getId());
+        assertEquals(originale.getIdSerie(), salvata.getIdSerie());
+        assertEquals(termine, salvata.getDataTermineSerie());
+        assertEquals(docenteBianchi.getId(), salvata.getDocente().getId());
+        assertEquals("Esame Finale", salvata.getDenominazione());
+        assertEquals(35, salvata.getPartecipanti());
+    }
 }
