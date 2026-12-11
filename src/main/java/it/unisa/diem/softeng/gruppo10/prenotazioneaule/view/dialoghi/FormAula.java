@@ -1,254 +1,277 @@
 /**
  * @file FormAula.java
- * @brief Finestra di dialogo modale per inserimento e modifica di un'aula (`IU3`, `IU4`).
+ * @brief Finestra di dialogo modale per inserimento e modifica di un'aula (IU3, IU4).
  * @author Manuel Sabato
  * @author Emanuele Picariello
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.dialoghi;
 
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Aula;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dialog;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.awt.KeyboardFocusManager;
-import java.awt.Window;
+
+import java.io.IOException;
+import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
-import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
+
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * @class FormAula
- * @brief Raccoglie i dati di un'aula mantenendo aperta la finestra finche la validazione del controller non ha successo (`IU21.1`).
+ * @brief Raccoglie i dati dell'aula e mantiene aperta la finestra finché
+ *        il controller non conferma il salvataggio (IU21.1).
+ *
+ * Il form deve essere creato e mostrato sul thread dell'applicazione JavaFX.
  */
 public class FormAula {
 
-    private static final Color ROSSO_ERRORE = new Color(160, 25, 30);
-    private final Map<String, JTextField> campi = new LinkedHashMap<>();
-    private final Map<String, JLabel> errori = new LinkedHashMap<>();
-    private final JPanel righe = new JPanel(new GridLayout(0, 1, 0, 6));
-    private final JLabel erroreGenerale = new JLabel(" ");
-    private final JButton conferma = new JButton("Conferma");
-    private BooleanSupplier verifica;
+    @FXML private TextField codice;
+    @FXML private TextField nome;
+    @FXML private TextField edificio;
+    @FXML private TextField piano;
+    @FXML private TextField capienza;
+
+    @FXML private Label erroreCodice;
+    @FXML private Label erroreNome;
+    @FXML private Label erroreEdificio;
+    @FXML private Label errorePiano;
+    @FXML private Label erroreCapienza;
+    @FXML private Label erroreGenerale;
+
+    @FXML private Button conferma;
+    @FXML private Button annulla;
+
+    private final Stage finestra;
+    private final Map<String, Label> errori = new LinkedHashMap<>();
+    private final ObjectProperty<BooleanSupplier> verificaConferma =
+            new SimpleObjectProperty<>();
+
     private boolean confermato;
 
     /**
-     * @brief Costruisce il form in modalita inserimento di una nuova aula (`IU3`).
+     * @brief Costruisce il form in modalità inserimento di una nuova aula (IU3).
      */
     public FormAula() {
+        URL risorsa = FormAula.class.getResource("FormAula.fxml");
+        if (risorsa == null) {
+            throw new IllegalStateException(
+                    "Impossibile trovare FormAula.fxml nelle risorse del progetto.");
+        }
+
+        FXMLLoader loader = new FXMLLoader(risorsa);
+        loader.setController(this);
+
+        Parent contenuto;
+        try {
+            contenuto = loader.load();
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Impossibile caricare il modulo per la gestione delle aule.", e);
+        }
+
+        finestra = new Stage();
+        finestra.initModality(Modality.APPLICATION_MODAL);
+        finestra.setTitle("Nuova aula");
+        finestra.setScene(new Scene(contenuto));
+
+        Map<String, TextField> campi = new LinkedHashMap<>();
+        campi.put("codice", codice);
+        campi.put("nome", nome);
+        campi.put("edificio", edificio);
+        campi.put("piano", piano);
+        campi.put("capienza", capienza);
+
+        errori.put("codice", erroreCodice);
+        errori.put("nome", erroreNome);
+        errori.put("edificio", erroreEdificio);
+        errori.put("piano", errorePiano);
+        errori.put("capienza", erroreCapienza);
+
+        // Una riga di errore occupa spazio soltanto quando è visibile.
+        for (Label etichetta : errori.values()) {
+            etichetta.managedProperty().bind(etichetta.visibleProperty());
+        }
+        erroreGenerale.managedProperty().bind(erroreGenerale.visibleProperty());
+
+        // La conferma richiede sia dati validi sia il collegamento al controller.
+        conferma.disableProperty().bind(
+                verificaConferma.isNull()
+                        .or(erroreCodice.visibleProperty())
+                        .or(erroreNome.visibleProperty())
+                        .or(erroreEdificio.visibleProperty())
+                        .or(errorePiano.visibleProperty())
+                        .or(erroreCapienza.visibleProperty()));
+
         Consumer<String> validaCampo = campo -> {
             String valore = campi.get(campo).getText().trim();
-            String errore = " ";
+            String messaggio = "";
+
             if (valore.isEmpty()) {
-                errore = "Campo obbligatorio.";
-            } else if ("codice".equals(campo)
-                    && !valore.codePoints().allMatch(Character::isLetterOrDigit)) {
-                errore = "Usare solo lettere e cifre.";
+                messaggio = "Campo obbligatorio.";
+            } else if ("codice".equals(campo)) {
+                if (!valore.codePoints().allMatch(Character::isLetterOrDigit)) {
+                    messaggio = "Il codice può contenere solo lettere e cifre.";
+                }
             } else if ("piano".equals(campo) || "capienza".equals(campo)) {
                 try {
                     int numero = Integer.parseInt(valore);
                     if ("capienza".equals(campo) && numero < 1) {
-                        errore = "Indicare almeno un posto.";
+                        messaggio = "La capienza deve essere di almeno un posto.";
                     }
                 } catch (NumberFormatException e) {
-                    errore = "Indicare un numero intero valido.";
+                    messaggio = "Inserire un numero intero valido.";
                 }
             }
-            errori.get(campo).setText(errore);
-            erroreGenerale.setText(" ");
-            boolean campiValidi = errori.values().stream()
-                    .allMatch(etichetta -> etichetta.getText().trim().isEmpty());
-            conferma.setEnabled(verifica != null && campiValidi);
+
+            Label etichetta = errori.get(campo);
+            etichetta.setText(messaggio);
+            etichetta.setVisible(!messaggio.isEmpty());
         };
 
-        String[] chiavi = {"codice", "nome", "edificio", "piano", "capienza"};
-        String[] titoli = {"Codice", "Nome", "Edificio", "Piano", "Capienza"};
-        for (int i = 0; i < chiavi.length; i++) {
-            String chiave = chiavi[i];
-            JTextField input = new JTextField(32);
-            JLabel etichetta = new JLabel(titoli[i]);
-            etichetta.setLabelFor(input);
-            JLabel errore = new JLabel("Campo obbligatorio.");
-            errore.setForeground(ROSSO_ERRORE);
-            campi.put(chiave, input);
-            errori.put(chiave, errore);
-
-            JPanel riga = new JPanel(new BorderLayout());
-            riga.add(etichetta, BorderLayout.NORTH);
-            riga.add(input, BorderLayout.CENTER);
-            riga.add(errore, BorderLayout.SOUTH);
-            righe.add(riga);
-
-            input.getDocument().addDocumentListener(new DocumentListener() {
-                @Override
-                public void insertUpdate(DocumentEvent evento) {
-                    validaCampo.accept(chiave);
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent evento) {
-                    validaCampo.accept(chiave);
-                }
-
-                @Override
-                public void changedUpdate(DocumentEvent evento) {
-                    validaCampo.accept(chiave);
-                }
-            });
+        // Correggere un campo aggiorna il suo errore e conserva quelli degli altri.
+        for (Map.Entry<String, TextField> voce : campi.entrySet()) {
+            String campo = voce.getKey();
+            voce.getValue().textProperty().addListener(
+                    (osservabile, precedente, nuovo) -> {
+                        validaCampo.accept(campo);
+                        erroreGenerale.setVisible(false);
+                    });
+            validaCampo.accept(campo);
         }
-        conferma.addActionListener(evento -> {
-            if (verifica.getAsBoolean()) {
+
+        conferma.setOnAction(evento -> {
+            erroreGenerale.setVisible(false);
+
+            if (verificaConferma.get().getAsBoolean()) {
                 confermato = true;
-                SwingUtilities.getWindowAncestor(conferma).dispose();
+                finestra.close();
             }
         });
-        erroreGenerale.setForeground(ROSSO_ERRORE);
-        conferma.setEnabled(false);
+
+        annulla.setOnAction(evento -> finestra.close());
     }
 
     /**
-     * @brief Costruisce il form in modalita modifica precompilando i campi con i dati dell'aula esistente (`IU4`).
+     * @brief Costruisce il form in modalità modifica precompilando i campi
+     *        con i dati dell'aula esistente (IU4).
      *
-     * Il campo del codice identificativo viene mostrato ma reso non modificabile (`ED1.1`).
+     * Il codice identificativo è visibile e in sola lettura (ED1.1).
      *
      * @param[in] aula Aula da modificare.
-     * @pre `aula != null`
+     * @pre aula != null
      */
     public FormAula(Aula aula) {
         this();
         Objects.requireNonNull(aula, "Indicare l'aula da modificare.");
-        campi.get("codice").setText(aula.getCodice());
-        campi.get("codice").setEditable(false);
-        campi.get("nome").setText(aula.getNome());
-        campi.get("edificio").setText(aula.getEdificio());
-        campi.get("piano").setText(Integer.toString(aula.getPiano()));
-        campi.get("capienza").setText(Integer.toString(aula.getCapienza()));
+
+        finestra.setTitle("Modifica aula");
+
+        codice.setText(aula.getCodice());
+        codice.setEditable(false);
+
+        nome.setText(aula.getNome());
+        edificio.setText(aula.getEdificio());
+        piano.setText(Integer.toString(aula.getPiano()));
+        capienza.setText(Integer.toString(aula.getCapienza()));
     }
 
     /**
-     * @brief Mostra il dialogo in modo modale e attende conferma o annullamento da parte dell'Addetto.
+     * @brief Mostra il dialogo modale e attende la scelta dell'Addetto.
      *
-     * @return `true` se l'Addetto ha confermato e la verifica di `setOnConferma` ha dato esito positivo, `false` se annullato.
+     * @return true se il controller ha confermato il salvataggio,
+     *         false se l'Addetto ha annullato o chiuso la finestra.
      */
     public boolean mostra() {
-        Window proprietario = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
-        String titolo = campi.get("codice").isEditable() ? "Nuova aula" : "Modifica aula";
-        JDialog dialogo = new JDialog(proprietario, titolo, Dialog.ModalityType.APPLICATION_MODAL);
-        dialogo.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-
-        JButton annulla = new JButton("Annulla");
-        annulla.addActionListener(evento -> dialogo.dispose());
-        JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.TRAILING));
-        pulsanti.add(annulla);
-        pulsanti.add(conferma);
-        JPanel fondo = new JPanel(new BorderLayout());
-        fondo.add(erroreGenerale, BorderLayout.NORTH);
-        fondo.add(pulsanti, BorderLayout.SOUTH);
-        JPanel contenuto = new JPanel(new BorderLayout(0, 8));
-        contenuto.setBorder(BorderFactory.createEmptyBorder(12, 16, 8, 16));
-        contenuto.add(righe, BorderLayout.CENTER);
-        contenuto.add(fondo, BorderLayout.SOUTH);
-        dialogo.setContentPane(contenuto);
-        dialogo.getRootPane().setDefaultButton(conferma);
-        dialogo.getRootPane().registerKeyboardAction(evento -> dialogo.dispose(),
-                KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
-
         confermato = false;
-        dialogo.pack();
-        dialogo.setLocationRelativeTo(proprietario);
-        dialogo.setVisible(true);
+        finestra.sizeToScene();
+        finestra.showAndWait();
         return confermato;
     }
 
     /**
-     * @brief Imposta il controllo di conferma eseguito dal controller prima di chiudere il dialogo (`IU3`, `IU4`).
+     * @brief Imposta il controllo eseguito dal controller alla conferma (IU3, IU4).
      *
-     * Consente di lasciare aperta la finestra preservando i dati inseriti in caso di errore su `Archivio`.
+     * Se il controllo restituisce false, il dialogo resta aperto con i dati inseriti.
      *
-     * @param[in] verifica `BooleanSupplier` che restituisce `true` se il salvataggio riesce e il form puo chiudersi.
+     * @param[in] verifica Funzione che restituisce true se il salvataggio riesce.
      */
     public void setOnConferma(BooleanSupplier verifica) {
-        this.verifica = Objects.requireNonNull(verifica, "Indicare la verifica di conferma.");
-        boolean campiValidi = errori.values().stream()
-                .allMatch(etichetta -> etichetta.getText().trim().isEmpty());
-        conferma.setEnabled(verifica != null && campiValidi);
+        verificaConferma.set(Objects.requireNonNull(
+                verifica, "Indicare la verifica da eseguire alla conferma."));
     }
 
     /**
-     * @brief Restituisce il codice identificativo inserito nel form (`ED1.1`).
-     *
-     * @return Il codice aula inserito.
+     * @brief Restituisce il codice identificativo dell'aula (ED1.1).
+     * @return Il codice inserito nel form.
      */
     public String getCodice() {
-        return campi.get("codice").getText().trim();
+        return codice.getText().trim();
     }
 
     /**
-     * @brief Restituisce il nome dell'aula inserito nel form (`ED1.2`).
-     *
-     * @return Il nome dell'aula.
+     * @brief Restituisce il nome dell'aula (ED1.2).
+     * @return Il nome inserito nel form.
      */
     public String getNome() {
-        return campi.get("nome").getText().trim();
+        return nome.getText().trim();
     }
 
     /**
-     * @brief Restituisce l'edificio inserito nel form (`ED1.3`).
-     *
+     * @brief Restituisce l'edificio dell'aula (ED1.3).
      * @return La denominazione dell'edificio.
      */
     public String getEdificio() {
-        return campi.get("edificio").getText().trim();
+        return edificio.getText().trim();
     }
 
     /**
-     * @brief Restituisce il piano inserito nel form (`ED1.4`).
-     *
-     * @return Il numero del piano.
+     * @brief Restituisce il piano dell'aula (ED1.4).
+     * @pre Il campo piano contiene un intero valido.
+     * @return Il piano, anche negativo per i piani interrati.
      */
     public int getPiano() {
-        return Integer.parseInt(campi.get("piano").getText().trim());
+        return Integer.parseInt(piano.getText().trim());
     }
 
     /**
-     * @brief Restituisce la capienza inserita nel form (`ED1.5`).
-     *
+     * @brief Restituisce la capienza dell'aula (ED1.5).
+     * @pre Il campo capienza contiene un intero positivo.
      * @return Il numero di posti disponibili.
      */
     public int getCapienza() {
-        return Integer.parseInt(campi.get("capienza").getText().trim());
+        return Integer.parseInt(capienza.getText().trim());
     }
 
     /**
-     * @brief Mostra un messaggio di errore accanto al campo specificato mantenendo i dati nel form (`IU21.1`, `NF9.2`).
+     * @brief Mostra l'errore sotto il campo interessato e conserva i dati inseriti
+     *        (IU21.1, NF9.2).
      *
-     * @param[in] campo Nome del campo non valido.
-     * @param[in] messaggio Testo descrittivo dell'errore.
+     * Per un campo vuoto o sconosciuto il messaggio viene mostrato
+     * nell'area generale del form.
+     *
+     * @param[in] campo Nome del campo indicato dal controller.
+     * @param[in] messaggio Motivo dell'errore da mostrare all'Addetto.
      */
     public void mostraErroreCampo(String campo, String messaggio) {
-        JLabel etichetta = errori.getOrDefault(campo, erroreGenerale);
-        etichetta.setText(messaggio == null || messaggio.trim().isEmpty()
-                ? "Verificare i dati inseriti." : messaggio);
-        if (etichetta != erroreGenerale) {
-            conferma.setEnabled(false);
-        }
-        Window finestra = SwingUtilities.getWindowAncestor(righe);
-        if (finestra != null && finestra.isShowing()) {
-            finestra.pack();
-        }
+        Label etichetta = errori.getOrDefault(campo, erroreGenerale);
+        String testo = messaggio == null || messaggio.trim().isEmpty()
+                ? "Verificare i dati inseriti."
+                : messaggio;
+
+        etichetta.setText(testo);
+        etichetta.setVisible(true);
+        finestra.sizeToScene();
     }
 }
