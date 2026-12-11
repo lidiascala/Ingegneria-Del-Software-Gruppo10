@@ -1,7 +1,9 @@
 /**
  * @file FormPrenotazione.java
- * @brief Finestra di dialogo modale per inserimento singolo, ricorrente e modifica prenotazione (`IU14`, `IU15`, `IU20`).
+ * @brief Finestra di dialogo modale per inserimento singolo, ricorrente
+ *        e modifica di una prenotazione (`IU14`, `IU15`, `IU20`).
  * @author Manuel Sabato
+ * @author Emanuele Picariello
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.dialoghi;
 
@@ -10,179 +12,405 @@ import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Conflitto;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Docente;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Prenotazione;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.TipoAttivita;
+
+import java.io.IOException;
+import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * @class FormPrenotazione
- * @brief Gestisce i campi della prenotazione, l'eventuale ricorrenza settimanale,
- *        la segnalazione delle date in conflitto (`FI25`) e la validazione a finestra aperta (`IU21.1`).
+ * @brief Gestisce i campi della prenotazione, la ricorrenza settimanale,
+ *        la segnalazione delle date in conflitto (`FI25`) e la validazione
+ *        a finestra aperta (`IU21.1`).
  */
 public class FormPrenotazione {
 
+    private static final DateTimeFormatter FORMATO_ORA =
+            DateTimeFormatter.ofPattern("HH:mm")
+                    .withResolverStyle(ResolverStyle.STRICT);
+
+    private static final DateTimeFormatter FORMATO_DATA =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    @FXML private ComboBox<String> aula;
+    @FXML private ComboBox<String> docente;
+    @FXML private ComboBox<TipoAttivita> tipo;
+    @FXML private TextField denominazione;
+    @FXML private TextField partecipanti;
+    @FXML private DatePicker data;
+    @FXML private TextField oraInizio;
+    @FXML private TextField oraFine;
+    @FXML private CheckBox ricorrente;
+    @FXML private VBox bloccoTermine;
+    @FXML private DatePicker dataTermine;
+    @FXML private Label notaModifica;
+    @FXML private Label dateInConflitto;
+    @FXML private Label erroreGenerale;
+    @FXML private Button conferma;
+    @FXML private Button annulla;
+
+    private final List<Aula> elencoAule;
+    private final List<Docente> elencoDocenti;
+    private final Map<String, Label> errori = new LinkedHashMap<>();
+    private final Stage finestra;
+
+    private BooleanSupplier verifica;
+    private boolean confermato;
+
     /**
-     * @brief Costruisce il form in modalita creazione (singola o ricorrente) con gli elenchi correnti (`IU14`, `IU15`).
+     * @brief Costruisce il form in modalità creazione, singola o ricorrente,
+     *        con gli elenchi correnti (`IU14`, `IU15`).
      *
      * @param[in] aule Elenco delle aule selezionabili.
      * @param[in] docenti Elenco dei docenti selezionabili.
      * @pre `aule != null && docenti != null`
      */
     public FormPrenotazione(List<Aula> aule, List<Docente> docenti) {
-        throw new UnsupportedOperationException("Da implementare");
+        elencoAule = new ArrayList<>(Objects.requireNonNull(aule));
+        elencoDocenti = new ArrayList<>(Objects.requireNonNull(docenti));
+
+        URL risorsa = FormPrenotazione.class.getResource("FormPrenotazione.fxml");
+        if (risorsa == null) {
+            throw new IllegalStateException(
+                    "FormPrenotazione.fxml assente dal package dei dialoghi.");
+        }
+
+        FXMLLoader loader = new FXMLLoader(risorsa);
+        loader.setController(this);
+
+        Parent radice;
+        try {
+            radice = loader.load();
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Impossibile caricare FormPrenotazione.fxml.", e);
+        }
+
+        // L'ordine delle voci corrisponde a quello delle copie degli elenchi.
+        for (Aula elemento : elencoAule) {
+            aula.getItems().add(elemento.getCodice() + " · " + elemento.getNome()
+                    + " (" + elemento.getCapienza() + " posti)");
+        }
+
+        for (Docente elemento : elencoDocenti) {
+            docente.getItems().add(elemento.getCognome() + " " + elemento.getNome()
+                    + " · " + elemento.getEmail());
+        }
+
+        tipo.getItems().setAll(TipoAttivita.values());
+
+        // Le chiavi sono quelle concordate con Model e Controller.
+        String[] campi = {
+            "aula", "docente", "tipo", "denominazione", "partecipanti",
+            "data", "oraInizio", "oraFine", "dataTermine", "occorrenze"
+        };
+
+        for (String campo : campi) {
+            Label etichetta = (Label) loader.getNamespace().get("errore_" + campo);
+            errori.put(campo, Objects.requireNonNull(
+                    etichetta, "Etichetta di errore mancante per " + campo));
+        }
+
+        List<Label> messaggi = new ArrayList<>(errori.values());
+        Collections.addAll(messaggi, erroreGenerale, dateInConflitto, notaModifica);
+
+        for (Label messaggio : messaggi) {
+            messaggio.visibleProperty().bind(messaggio.textProperty().isNotEmpty());
+            messaggio.managedProperty().bind(messaggio.visibleProperty());
+        }
+
+        bloccoTermine.visibleProperty().bind(ricorrente.selectedProperty());
+        bloccoTermine.managedProperty().bind(bloccoTermine.visibleProperty());
+        ricorrente.managedProperty().bind(ricorrente.visibleProperty());
+
+        finestra = new Stage();
+        finestra.initModality(Modality.APPLICATION_MODAL);
+        finestra.setTitle("Nuova prenotazione");
+        finestra.setScene(new Scene(radice));
+
+        annulla.setOnAction(evento -> finestra.close());
+        conferma.setDisable(true);
+
+        conferma.setOnAction(evento -> {
+            errori.values().forEach(etichetta -> etichetta.setText(""));
+            erroreGenerale.setText("");
+            dateInConflitto.setText("");
+
+            boolean valido = true;
+
+            if (getAula() == null) {
+                mostraErroreCampo("aula", "Seleziona un’aula.");
+                valido = false;
+            }
+            if (getDocente() == null) {
+                mostraErroreCampo("docente", "Seleziona un docente.");
+                valido = false;
+            }
+            if (getTipo() == null) {
+                mostraErroreCampo("tipo", "Seleziona il tipo di attività.");
+                valido = false;
+            }
+
+            // I getter numerici e temporali devono restituire valori leggibili
+            // prima che il controller costruisca la richiesta.
+            try {
+                getPartecipanti();
+            } catch (NumberFormatException e) {
+                mostraErroreCampo("partecipanti", "Inserisci un numero intero.");
+                valido = false;
+            }
+
+            if (getData() == null) {
+                mostraErroreCampo("data", "Seleziona la data della prenotazione.");
+                valido = false;
+            }
+
+            try {
+                getOraInizio();
+            } catch (DateTimeParseException e) {
+                mostraErroreCampo("oraInizio", "Inserisci un orario valido in formato HH:mm.");
+                valido = false;
+            }
+
+            try {
+                getOraFine();
+            } catch (DateTimeParseException e) {
+                mostraErroreCampo("oraFine", "Inserisci un orario valido in formato HH:mm.");
+                valido = false;
+            }
+
+            if (isRicorrente() && getDataTermine() == null) {
+                mostraErroreCampo("dataTermine", "Seleziona la data di termine della serie.");
+                valido = false;
+            }
+
+            if (valido && verifica.getAsBoolean()) {
+                confermato = true;
+                finestra.close();
+            }
+        });
     }
 
     /**
-     * @brief Costruisce il form in modalita modifica precompilando tutti i dati della prenotazione (`IU20`).
+     * @brief Costruisce il form in modalità modifica precompilando i dati
+     *        della prenotazione (`IU20`).
      *
      * @param[in] aule Elenco delle aule selezionabili.
      * @param[in] docenti Elenco dei docenti selezionabili.
      * @param[in] daModificare Prenotazione futura da modificare.
      * @pre `aule != null && docenti != null && daModificare != null`
      */
-    public FormPrenotazione(List<Aula> aule, List<Docente> docenti, Prenotazione daModificare) {
-        throw new UnsupportedOperationException("Da implementare");
+    public FormPrenotazione(List<Aula> aule, List<Docente> docenti,
+                            Prenotazione daModificare) {
+        this(aule, docenti);
+        Objects.requireNonNull(daModificare, "La prenotazione è obbligatoria.");
+
+        finestra.setTitle("Modifica prenotazione");
+        ricorrente.setVisible(false);
+
+        if (daModificare.isOccorrenza()) {
+            notaModifica.setText("La modifica riguarda solo questa occorrenza della serie.");
+        }
+
+        precompilaDisponibilita(
+                daModificare.getAula(),
+                daModificare.getData(),
+                daModificare.getOraInizio(),
+                daModificare.getOraFine());
+
+        for (int i = 0; i < elencoDocenti.size(); i++) {
+            if (elencoDocenti.get(i).getId().equals(daModificare.getDocente().getId())) {
+                docente.getSelectionModel().select(i);
+                break;
+            }
+        }
+
+        tipo.setValue(daModificare.getTipo());
+        denominazione.setText(daModificare.getDenominazione());
+        partecipanti.setText(Integer.toString(daModificare.getPartecipanti()));
     }
 
     /**
-     * @brief Precompila aula, data e fascia oraria a partire da una ricerca di disponibilita (`IU13.1`).
+     * @brief Precompila aula, data e fascia oraria a partire da una ricerca
+     *        di disponibilità (`IU13.1`).
      *
      * @param[in] aula Aula disponibile selezionata.
      * @param[in] data Data della ricerca.
      * @param[in] inizio Orario di inizio cercato.
      * @param[in] fine Orario di fine cercato.
      */
-    public void precompilaDisponibilita(Aula aula, LocalDate data, LocalTime inizio, LocalTime fine) {
-        throw new UnsupportedOperationException("Da implementare");
+    public void precompilaDisponibilita(Aula aula, LocalDate data,
+                                        LocalTime inizio, LocalTime fine) {
+        this.aula.getSelectionModel().clearSelection();
+
+        for (int i = 0; i < elencoAule.size(); i++) {
+            if (elencoAule.get(i).getCodice().equalsIgnoreCase(aula.getCodice())) {
+                this.aula.getSelectionModel().select(i);
+                break;
+            }
+        }
+
+        this.data.setValue(data);
+        oraInizio.setText(FORMATO_ORA.format(inizio));
+        oraFine.setText(FORMATO_ORA.format(fine));
     }
 
     /**
-     * @brief Mostra il dialogo in modo modale fino a conferma valida o annullamento.
-     *
-     * @return `true` se l'operazione e stata confermata con esito positivo, `false` se annullata.
+     * @brief Mostra il dialogo modale fino alla conferma o all'annullamento.
+     * @return `true` dopo una conferma valida, `false` in caso di annullamento.
      */
     public boolean mostra() {
-        throw new UnsupportedOperationException("Da implementare");
+        confermato = false;
+        errori.values().forEach(etichetta -> etichetta.setText(""));
+        erroreGenerale.setText("");
+        dateInConflitto.setText("");
+
+        finestra.showAndWait();
+        return confermato;
     }
 
     /**
-     * @brief Registra l'azione di verifica sul controller prima della chiusura del form (`IU14`, `IU16`).
-     *
-     * @param[in] verifica `BooleanSupplier` che esegue i controlli e restituisce `true` solo se la chiusura deve avvenire.
+     * @brief Registra la verifica del controller prima della chiusura (`IU14`, `IU16`).
+     * @param[in] verifica Callback che restituisce `true` se il form può chiudersi.
      */
     public void setOnConferma(BooleanSupplier verifica) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.verifica = Objects.requireNonNull(verifica);
+        conferma.setDisable(false);
     }
 
     /**
-     * @brief Restituisce l'aula scelta nel form (`ED3.1`).
-     *
-     * @return L'`Aula` selezionata.
+     * @brief Restituisce l'aula scelta (`ED3.1`).
+     * @return Aula selezionata oppure `null` se la selezione è vuota.
      */
     public Aula getAula() {
-        throw new UnsupportedOperationException("Da implementare");
+        int indice = aula.getSelectionModel().getSelectedIndex();
+        return indice < 0 ? null : elencoAule.get(indice);
     }
 
     /**
-     * @brief Restituisce il docente responsabile scelto nel form (`ED3.2`).
-     *
-     * @return Il `Docente` selezionato.
+     * @brief Restituisce il docente responsabile (`ED3.2`).
+     * @return Docente selezionato oppure `null` se la selezione è vuota.
      */
     public Docente getDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        int indice = docente.getSelectionModel().getSelectedIndex();
+        return indice < 0 ? null : elencoDocenti.get(indice);
     }
 
     /**
-     * @brief Restituisce il tipo di attivita selezionato (`ED3.3`).
-     *
-     * @return Il valore `TipoAttivita`.
+     * @brief Restituisce il tipo di attività (`ED3.3`).
+     * @return Tipo di attività selezionato.
      */
     public TipoAttivita getTipo() {
-        throw new UnsupportedOperationException("Da implementare");
+        return tipo.getValue();
     }
 
     /**
-     * @brief Restituisce la denominazione dell'attivita inserita (`ED3.4`).
-     *
-     * @return Nome del corso o dell'evento.
+     * @brief Restituisce la denominazione dell'attività (`ED3.4`).
+     * @return Denominazione inserita, senza spazi iniziali o finali.
      */
     public String getDenominazione() {
-        throw new UnsupportedOperationException("Da implementare");
+        return denominazione.getText().trim();
     }
 
     /**
-     * @brief Restituisce il numero di partecipanti previsti inserito (`ED3.5`).
-     *
-     * @return Numero di partecipanti.
+     * @brief Restituisce il numero di partecipanti (`ED3.5`).
+     * @return Numero intero inserito.
+     * @throws NumberFormatException Se il testo non rappresenta un intero.
      */
     public int getPartecipanti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return Integer.parseInt(partecipanti.getText().trim());
     }
 
     /**
-     * @brief Restituisce la data della prenotazione (o della prima occorrenza della serie, `ED3.6`).
-     *
-     * @return La `LocalDate` selezionata.
+     * @brief Restituisce la data della prenotazione o della prima occorrenza (`ED3.6`).
+     * @return Data selezionata.
      */
     public LocalDate getData() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data.getValue();
     }
 
     /**
-     * @brief Restituisce l'ora di inizio selezionata (`ED3.6`).
-     *
-     * @return L'orario `LocalTime` di inizio.
+     * @brief Restituisce l'ora di inizio (`ED3.6`).
+     * @return Ora di inizio con precisione al minuto.
+     * @throws DateTimeParseException Se il testo non è un orario valido in formato HH:mm.
      */
     public LocalTime getOraInizio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return LocalTime.parse(oraInizio.getText().trim(), FORMATO_ORA);
     }
 
     /**
-     * @brief Restituisce l'ora di fine selezionata (`ED3.6`).
-     *
-     * @return L'orario `LocalTime` di fine.
+     * @brief Restituisce l'ora di fine (`ED3.6`).
+     * @return Ora di fine con precisione al minuto.
+     * @throws DateTimeParseException Se il testo non è un orario valido in formato HH:mm.
      */
     public LocalTime getOraFine() {
-        throw new UnsupportedOperationException("Da implementare");
+        return LocalTime.parse(oraFine.getText().trim(), FORMATO_ORA);
     }
 
     /**
-     * @brief Indica se l'Addetto ha attivato l'opzione di ricorrenza settimanale (`FI13`, `IU15`).
-     *
-     * @return `true` se si sta inserendo una serie ricorrente, `false` per una prenotazione singola.
+     * @brief Indica se è attiva la ricorrenza settimanale (`FI13`, `IU15`).
+     * @return `true` se l'Addetto sta inserendo una serie.
      */
     public boolean isRicorrente() {
-        throw new UnsupportedOperationException("Da implementare");
+        return ricorrente.isSelected();
     }
 
     /**
-     * @brief Restituisce la data di termine della ricorrenza settimanale, se attiva (`ED3.7`).
-     *
-     * @return La `LocalDate` di fine serie oppure `null` se non ricorrente.
+     * @brief Restituisce il termine della ricorrenza (`ED3.7`).
+     * @return Data di termine selezionata, oppure `null` per una prenotazione singola.
      */
     public LocalDate getDataTermine() {
-        throw new UnsupportedOperationException("Da implementare");
+        return isRicorrente() ? dataTermine.getValue() : null;
     }
 
     /**
-     * @brief Mostra all'interno del form il riepilogo delle date in conflitto prima di risolvere o annullare (`FI13.2`, `IU16`).
-     *
-     * Consente di mantenere aperti i dati del form nel caso in cui l'Addetto annulli la risoluzione di una serie.
-     *
-     * @param[in] conflitti Lista dei `Conflitto` rilevati sulle occorrenze.
+     * @brief Mostra le date in conflitto in ordine cronologico, preservando
+     *        i dati del form (`FI13.2`, `IU16`).
+     * @param[in] conflitti Conflitti rilevati sulle occorrenze.
      */
     public void mostraDateInConflitto(List<Conflitto> conflitti) {
-        throw new UnsupportedOperationException("Da implementare");
+        String date = conflitti.stream()
+                .map(Conflitto::getData)
+                .distinct()
+                .sorted()
+                .map(FORMATO_DATA::format)
+                .collect(Collectors.joining(", "));
+
+        dateInConflitto.setText(date.isEmpty() ? "" : "Date in conflitto: " + date);
     }
 
     /**
-     * @brief Segnala un errore di validazione accanto al campo indicato (`IU21.1`, `IU21.2`).
-     *
-     * @param[in] campo Nome del campo interessato.
-     * @param[in] messaggio Testo del messaggio di errore (`NF9.2`).
+     * @brief Mostra un errore accanto al campo indicato (`IU21.1`, `IU21.2`).
+     * @param[in] campo Chiave del campo interessato.
+     * @param[in] messaggio Testo da visualizzare (`NF9.2`).
      */
     public void mostraErroreCampo(String campo, String messaggio) {
-        throw new UnsupportedOperationException("Da implementare");
+        errori.getOrDefault(campo, erroreGenerale).setText(messaggio);
     }
 }

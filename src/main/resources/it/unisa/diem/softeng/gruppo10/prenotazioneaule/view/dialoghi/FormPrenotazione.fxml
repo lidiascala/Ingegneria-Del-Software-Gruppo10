@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/8"
+            xmlns:fx="http://javafx.com/fxml/1"
+            prefWidth="520" prefHeight="600">
+
+    <center>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+            <VBox spacing="9">
+                <padding>
+                    <Insets top="16" right="20" bottom="12" left="20"/>
+                </padding>
+
+                <Label fx:id="notaModifica" wrapText="true"
+                       visible="false" managed="false"/>
+
+                <VBox spacing="3">
+                    <Label text="Aula"/>
+                    <ComboBox fx:id="aula" maxWidth="Infinity"/>
+                    <Label fx:id="errore_aula" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <VBox spacing="3">
+                    <Label text="Docente responsabile"/>
+                    <ComboBox fx:id="docente" maxWidth="Infinity"/>
+                    <Label fx:id="errore_docente" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <VBox spacing="3">
+                    <Label text="Tipo di attività"/>
+                    <ComboBox fx:id="tipo" maxWidth="Infinity"/>
+                    <Label fx:id="errore_tipo" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <VBox spacing="3">
+                    <Label text="Denominazione"/>
+                    <TextField fx:id="denominazione"/>
+                    <Label fx:id="errore_denominazione" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <VBox spacing="3">
+                    <Label text="Numero di partecipanti"/>
+                    <TextField fx:id="partecipanti"/>
+                    <Label fx:id="errore_partecipanti" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <VBox spacing="3">
+                    <Label text="Data della prenotazione"/>
+                    <DatePicker fx:id="data" editable="false" maxWidth="Infinity"/>
+                    <Label fx:id="errore_data" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <HBox spacing="12">
+                    <VBox spacing="3" HBox.hgrow="ALWAYS">
+                        <Label text="Ora di inizio"/>
+                        <TextField fx:id="oraInizio" promptText="HH:mm"/>
+                        <Label fx:id="errore_oraInizio" wrapText="true" visible="false"
+                               managed="false" style="-fx-text-fill: #a0191e;"/>
+                    </VBox>
+
+                    <VBox spacing="3" HBox.hgrow="ALWAYS">
+                        <Label text="Ora di fine"/>
+                        <TextField fx:id="oraFine" promptText="HH:mm"/>
+                        <Label fx:id="errore_oraFine" wrapText="true" visible="false"
+                               managed="false" style="-fx-text-fill: #a0191e;"/>
+                    </VBox>
+                </HBox>
+
+                <CheckBox fx:id="ricorrente" text="Ripeti ogni settimana"/>
+
+                <VBox fx:id="bloccoTermine" spacing="3" visible="false" managed="false">
+                    <Label text="Data di termine (inclusa)"/>
+                    <DatePicker fx:id="dataTermine" editable="false" maxWidth="Infinity"/>
+                    <Label fx:id="errore_dataTermine" wrapText="true" visible="false"
+                           managed="false" style="-fx-text-fill: #a0191e;"/>
+                </VBox>
+
+                <Label fx:id="errore_occorrenze" wrapText="true" visible="false"
+                       managed="false" style="-fx-text-fill: #a0191e;"/>
+                <Label fx:id="dateInConflitto" wrapText="true" visible="false"
+                       managed="false" style="-fx-text-fill: #a0191e;"/>
+                <Label fx:id="erroreGenerale" wrapText="true" visible="false"
+                       managed="false" style="-fx-text-fill: #a0191e;"/>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <HBox spacing="8" alignment="CENTER_RIGHT">
+            <padding>
+                <Insets top="10" right="20" bottom="12" left="20"/>
+            </padding>
+            <Button fx:id="annulla" text="Annulla" cancelButton="true"/>
+            <Button fx:id="conferma" text="Conferma" defaultButton="true" disable="true"/>
+        </HBox>
+    </bottom>
+</BorderPane>
