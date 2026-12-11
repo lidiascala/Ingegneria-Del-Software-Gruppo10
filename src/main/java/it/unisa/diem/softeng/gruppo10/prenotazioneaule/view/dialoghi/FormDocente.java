@@ -2,23 +2,102 @@
  * @file FormDocente.java
  * @brief Finestra di dialogo modale per inserimento e modifica di un docente (`IU8`, `IU9`).
  * @author Manuel Sabato
+ * @author Emanuele Picariello
  */
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.dialoghi;
 
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Docente;
+import java.io.IOException;
+import java.net.URL;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * @class FormDocente
- * @brief Gestisce l'acquisizione di e-mail istituzionale, nome e cognome con validazione prima della chiusura (`IU21.1`).
+ * @brief Gestisce l'acquisizione di e-mail istituzionale, nome e cognome
+ *        con validazione prima della chiusura (`IU21.1`).
  */
 public class FormDocente {
 
+    @FXML private TextField email;
+    @FXML private TextField nome;
+    @FXML private TextField cognome;
+
+    @FXML private Label erroreEmail;
+    @FXML private Label erroreNome;
+    @FXML private Label erroreCognome;
+    @FXML private Label erroreGenerale;
+
+    @FXML private Button conferma;
+    @FXML private Button annulla;
+
+    private final Stage finestra;
+    private final List<Label> errori;
+    private BooleanSupplier verifica;
+    private boolean confermato;
+
     /**
-     * @brief Costruisce il form in modalita inserimento di un nuovo docente (`IU8`).
+     * @brief Costruisce il form in modalità inserimento di un nuovo docente (`IU8`).
      */
     public FormDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        URL risorsa = FormDocente.class.getResource("FormDocente.fxml");
+        if (risorsa == null) {
+            throw new IllegalStateException(
+                    "FormDocente.fxml assente dal package dei dialoghi.");
+        }
+
+        FXMLLoader loader = new FXMLLoader(risorsa);
+        loader.setController(this);
+
+        Parent radice;
+        try {
+            radice = loader.load();
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Impossibile caricare FormDocente.fxml.", e);
+        }
+
+        finestra = new Stage();
+        finestra.initModality(Modality.APPLICATION_MODAL);
+        finestra.setTitle("Nuovo docente");
+        finestra.setScene(new Scene(radice));
+
+        errori = Arrays.asList(
+                erroreEmail, erroreNome, erroreCognome, erroreGenerale);
+
+        for (Label errore : errori) {
+            errore.visibleProperty().bind(errore.textProperty().isNotEmpty());
+            errore.managedProperty().bind(errore.visibleProperty());
+        }
+
+        annulla.setOnAction(evento -> finestra.close());
+
+        // Il controller abilita la conferma registrando la verifica.
+        conferma.setDisable(true);
+        conferma.setOnAction(evento -> {
+            for (Label errore : errori) {
+                errore.setText("");
+            }
+
+            if (verifica.getAsBoolean()) {
+                confermato = true;
+                finestra.close();
+            } else {
+                // Adatta la finestra allo spazio richiesto dai messaggi.
+                finestra.sizeToScene();
+            }
+        });
     }
 
     /**
@@ -28,7 +107,13 @@ public class FormDocente {
      * @pre `docente != null`
      */
     public FormDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        this();
+        Objects.requireNonNull(docente, "Il docente da modificare è obbligatorio.");
+
+        finestra.setTitle("Modifica docente");
+        email.setText(docente.getEmail());
+        nome.setText(docente.getNome());
+        cognome.setText(docente.getCognome());
     }
 
     /**
@@ -37,16 +122,28 @@ public class FormDocente {
      * @return `true` se confermato con successo, `false` se annullato.
      */
     public boolean mostra() {
-        throw new UnsupportedOperationException("Da implementare");
+        confermato = false;
+
+        for (Label errore : errori) {
+            errore.setText("");
+        }
+
+        finestra.sizeToScene();
+        finestra.showAndWait();
+        return confermato;
     }
 
     /**
-     * @brief Imposta il callback di verifica su `Archivio` alla pressione del tasto di conferma (`IU8`, `IU9`).
+     * @brief Imposta il callback di verifica su `Archivio` alla pressione
+     *        del tasto di conferma (`IU8`, `IU9`).
      *
-     * @param[in] verifica `BooleanSupplier` che ritorna `true` per consentire la chiusura del dialogo.
+     * @param[in] verifica `BooleanSupplier` che ritorna `true` per consentire
+     *                     la chiusura del dialogo.
      */
     public void setOnConferma(BooleanSupplier verifica) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.verifica = Objects.requireNonNull(
+                verifica, "La verifica di conferma è obbligatoria.");
+        conferma.setDisable(false);
     }
 
     /**
@@ -55,7 +152,7 @@ public class FormDocente {
      * @return Stringa e-mail inserita nel campo.
      */
     public String getEmail() {
-        throw new UnsupportedOperationException("Da implementare");
+        return email.getText().trim();
     }
 
     /**
@@ -64,7 +161,7 @@ public class FormDocente {
      * @return Nome inserito.
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return nome.getText().trim();
     }
 
     /**
@@ -73,16 +170,30 @@ public class FormDocente {
      * @return Cognome inserito.
      */
     public String getCognome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return cognome.getText().trim();
     }
 
     /**
-     * @brief Visualizza un messaggio di errore accanto al campo indicato senza chiudere il dialogo (`IU21.1`).
+     * @brief Visualizza un messaggio di errore accanto al campo indicato
+     *        senza chiudere il dialogo (`IU21.1`).
      *
      * @param[in] campo Nome del campo interessato.
      * @param[in] messaggio Testo dell'errore (`NF9.2`).
      */
     public void mostraErroreCampo(String campo, String messaggio) {
-        throw new UnsupportedOperationException("Da implementare");
+        Label destinazione = erroreGenerale;
+
+        if ("email".equals(campo)) {
+            destinazione = erroreEmail;
+            email.requestFocus();
+        } else if ("nome".equals(campo)) {
+            destinazione = erroreNome;
+            nome.requestFocus();
+        } else if ("cognome".equals(campo)) {
+            destinazione = erroreCognome;
+            cognome.requestFocus();
+        }
+
+        destinazione.setText(messaggio);
     }
 }
