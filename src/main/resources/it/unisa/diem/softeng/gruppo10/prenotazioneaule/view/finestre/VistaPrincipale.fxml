@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+
+<TabPane prefHeight="768.0" prefWidth="1100.0" style="-fx-background-color: #f4f6f9;" tabClosingPolicy="UNAVAILABLE" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+   <tabs>
+      <Tab fx:id="tabAule" closable="false" text="Aule" />
+      <Tab fx:id="tabDocenti" closable="false" text="Docenti" />
+      <Tab fx:id="tabPrenotazioni" closable="false" text="Prenotazioni" />
+   </tabs>
+</TabPane>
