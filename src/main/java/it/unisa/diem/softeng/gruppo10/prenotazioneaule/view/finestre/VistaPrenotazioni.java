@@ -349,7 +349,7 @@ public class VistaPrenotazioni {
      * @pre `prenotazioni != null`
      */
     public void mostraPrenotazioni(List<Prenotazione> prenotazioni) {
-        Objects.requireNonNull(prenotazioni, "La lista delle prenotazioni non puo essere nulla.");
+        Objects.requireNonNull(prenotazioni, "La lista delle prenotazioni non può essere nulla.");
         datiPrenotazioni.setAll(prenotazioni);
         if (prenotazioni.isEmpty()) {
             boolean filtroAttivo = (getFiltroAula() != null || getFiltroDocente() != null);
@@ -365,7 +365,7 @@ public class VistaPrenotazioni {
      * @pre `aule != null`
      */
     public void mostraAuleDisponibili(List<Aula> aule) {
-        Objects.requireNonNull(aule, "La lista delle aule disponibili non puo essere nulla.");
+        Objects.requireNonNull(aule, "La lista delle aule disponibili non può essere nulla.");
         datiDisponibili.setAll(aule);
         if (aule.isEmpty()) {
             placeholderDisponibili.setText(MSG_NESSUNA_AULA_DISPONIBILE);
@@ -379,8 +379,8 @@ public class VistaPrenotazioni {
      * @param[in] docenti Elenco aggiornato dei docenti disponibili per il filtro.
      */
     public void setElenchiFiltri(List<Aula> aule, List<Docente> docenti) {
-        Objects.requireNonNull(aule, "La lista delle aule per i filtri non puo essere nulla.");
-        Objects.requireNonNull(docenti, "La lista dei docenti per i filtri non puo essere nulla.");
+        Objects.requireNonNull(aule, "La lista delle aule per i filtri non può essere nulla.");
+        Objects.requireNonNull(docenti, "La lista dei docenti per i filtri non può essere nulla.");
 
         Aula aulaPrec = getFiltroAula();
         Docente docentePrec = getFiltroDocente();
