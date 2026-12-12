@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -50,9 +51,11 @@ import javafx.util.StringConverter;
 public class VistaPrenotazioni {
 
     private static final String FXML_FILE = "VistaPrenotazioni.fxml";
-    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_DATA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter FORMATO_ORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter PARSER_ORA = DateTimeFormatter.ofPattern("H:mm");
+    private static final DateTimeFormatter PARSER_ORA =
+            FORMATO_ORA.withResolverStyle(ResolverStyle.STRICT);
     private static final String STILE_CAMPO_NORMALE = "-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 6;";
     private static final String STILE_BORDO_ERRORE = "-fx-background-color: #ffffff; -fx-border-color: #dc2626; -fx-border-radius: 6;";
 
@@ -258,26 +261,31 @@ public class VistaPrenotazioni {
             mostraErroreCampo("data", tData.isEmpty() ? "Inserisci una data (gg/mm/aaaa)." : "Formato data non valido.");
             valido = false;
         }
-        String tInizio = testoSicuro(campoInizioRicerca.getText());
-        if (tInizio.isEmpty() || parseOra(tInizio) == null) {
-            mostraErroreCampo("oraInizio", tInizio.isEmpty() ? "Inserisci l'ora di inizio." : "Formato ora non valido (hh:mm).");
+        if (!verificaOraRicerca(campoInizioRicerca, "oraInizio", "Inserisci l'ora di inizio.")) {
             valido = false;
         }
-        String tFine = testoSicuro(campoFineRicerca.getText());
-        if (tFine.isEmpty() || parseOra(tFine) == null) {
-            mostraErroreCampo("oraFine", tFine.isEmpty() ? "Inserisci l'ora di fine." : "Formato ora non valido (hh:mm).");
+        if (!verificaOraRicerca(campoFineRicerca, "oraFine", "Inserisci l'ora di fine.")) {
             valido = false;
         }
         String tCap = testoSicuro(campoCapienzaRicerca.getText());
         if (!tCap.isEmpty()) {
-            try {
-                Integer.parseInt(tCap);
-            } catch (NumberFormatException ex) {
+            Integer minima = getCapienzaMinimaRicerca();
+            if (minima == null || minima < 1) {
                 mostraErroreCampo("capienzaMinima", "Inserisci un intero >= 1.");
                 valido = false;
             }
         }
         return valido;
+    }
+
+    /** @brief Applica lo stesso controllo agli orari di inizio e fine della ricerca. */
+    private boolean verificaOraRicerca(TextField campo, String chiave, String richiesta) {
+        String testo = testoSicuro(campo.getText());
+        if (parseOra(testo) != null) {
+            return true;
+        }
+        mostraErroreCampo(chiave, testo.isEmpty() ? richiesta : "Formato ora non valido (HH:mm).");
+        return false;
     }
 
     private void pulisciErroriCampi() {
@@ -413,11 +421,7 @@ public class VistaPrenotazioni {
      */
     public LocalDate getDataRicerca() {
         String testoEditor = pickerDataRicerca.getEditor().getText();
-        LocalDate parsed = parseData(testoEditor);
-        if (parsed != null) {
-            return parsed;
-        }
-        return testoSicuro(testoEditor).isEmpty() ? null : pickerDataRicerca.getValue();
+        return parseData(testoEditor);
     }
 
     /**
