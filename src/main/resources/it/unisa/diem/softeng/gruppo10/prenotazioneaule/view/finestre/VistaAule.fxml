@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="680.0" prefWidth="1024.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+   <padding>
+      <Insets bottom="14.0" left="14.0" right="14.0" top="14.0" />
+   </padding>
+   <top>
+      <VBox spacing="8.0" BorderPane.alignment="CENTER">
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+         <children>
+            <Label text="Anagrafica Aule" textFill="#1e3a5f">
+               <font>
+                  <Font name="System Bold" size="15.0" />
+               </font>
+            </Label>
+            <HBox alignment="CENTER_LEFT" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #dce3ec; -fx-border-radius: 8;">
+               <padding>
+                  <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
+               </padding>
+               <children>
+                  <Label text="Cerca per:" textFill="#475569">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                  </Label>
+                  <ComboBox fx:id="comboCriterio" prefWidth="140.0" style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 6;" />
+                  <TextField fx:id="campoRicerca" prefWidth="260.0" promptText="Inserisci il valore da cercare..." style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 6;" HBox.hgrow="SOMETIMES" />
+                  <Button fx:id="btnCerca" mnemonicParsing="false" style="-fx-background-color: #eff6ff; -fx-border-color: #bfdbfe; -fx-background-radius: 6; -fx-border-radius: 6;" text="Cerca" textFill="#1d4ed8">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                     <padding>
+                        <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+                     </padding>
+                  </Button>
+                  <Button fx:id="btnRimuoviCriterio" mnemonicParsing="false" style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-background-radius: 6; -fx-border-radius: 6;" text="Rimuovi filtro" textFill="#475569">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                     <padding>
+                        <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+                     </padding>
+                  </Button>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </top>
+   <center>
+      <TableView fx:id="tabellaAule" fixedCellSize="30.0" style="-fx-background-color: #ffffff; -fx-border-color: #dce3ec; -fx-border-radius: 8;" BorderPane.alignment="CENTER">
+         <columnResizePolicy>
+            <TableView fx:constant="UNCONSTRAINED_RESIZE_POLICY" />
+         </columnResizePolicy>
+         <columns>
+            <TableColumn fx:id="colCodice" minWidth="100.0" prefWidth="140.0" sortable="false" text="Codice" />
+            <TableColumn fx:id="colNome" minWidth="150.0" prefWidth="280.0" sortable="false" text="Nome" />
+            <TableColumn fx:id="colEdificio" minWidth="150.0" prefWidth="240.0" sortable="false" text="Edificio" />
+            <TableColumn fx:id="colPiano" minWidth="70.0" prefWidth="90.0" sortable="false" text="Piano" />
+            <TableColumn fx:id="colCapienza" minWidth="90.0" prefWidth="110.0" sortable="false" text="Capienza" />
+         </columns>
+      </TableView>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0" BorderPane.alignment="CENTER">
+         <BorderPane.margin>
+            <Insets top="12.0" />
+         </BorderPane.margin>
+         <children>
+            <Button fx:id="btnInserisci" mnemonicParsing="false" style="-fx-background-color: #2563eb; -fx-background-radius: 6;" text="Inserisci" textFill="WHITE">
+               <font>
+                  <Font name="System Bold" size="12.0" />
+               </font>
+               <padding>
+                  <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+               </padding>
+            </Button>
+            <Button fx:id="btnModifica" disable="true" mnemonicParsing="false" style="-fx-background-color: #eff6ff; -fx-border-color: #bfdbfe; -fx-background-radius: 6; -fx-border-radius: 6;" text="Modifica" textFill="#1d4ed8">
+               <font>
+                  <Font name="System Bold" size="12.0" />
+               </font>
+               <padding>
+                  <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+               </padding>
+            </Button>
+            <Button fx:id="btnElimina" disable="true" mnemonicParsing="false" style="-fx-background-color: #fef2f2; -fx-border-color: #fecaca; -fx-background-radius: 6; -fx-border-radius: 6;" text="Elimina" textFill="#b91c1c">
+               <font>
+                  <Font name="System Bold" size="12.0" />
+               </font>
+               <padding>
+                  <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+               </padding>
+            </Button>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="etichettaConteggio" style="-fx-background-color: #e2e8f0; -fx-background-radius: 12;" text="Aule visualizzate: 0" textFill="#334155">
+               <font>
+                  <Font name="System Bold" size="12.0" />
+               </font>
+               <padding>
+                  <Insets bottom="4.0" left="12.0" right="12.0" top="4.0" />
+               </padding>
+            </Label>
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>
