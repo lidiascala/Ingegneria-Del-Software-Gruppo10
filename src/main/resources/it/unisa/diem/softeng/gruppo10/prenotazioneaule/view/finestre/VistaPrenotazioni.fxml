@@ -85,7 +85,7 @@
                   <TableColumn fx:id="colAula" minWidth="130.0" prefWidth="165.0" sortable="false" text="Aula" />
                   <TableColumn fx:id="colDocente" minWidth="130.0" prefWidth="155.0" sortable="false" text="Docente" />
                   <TableColumn fx:id="colTipo" minWidth="80.0" prefWidth="90.0" sortable="false" text="Tipo" />
-                  <TableColumn fx:id="colAttivita" minWidth="150.0" prefWidth="190.0" sortable="false" text="Attivita" />
+                  <TableColumn fx:id="colAttivita" minWidth="150.0" prefWidth="190.0" sortable="false" text="Attività" />
                   <TableColumn fx:id="colPartecipanti" minWidth="85.0" prefWidth="90.0" sortable="false" text="Partecipanti" />
                   <TableColumn fx:id="colTermineSerie" minWidth="95.0" prefWidth="105.0" sortable="false" text="Termine serie" />
                </columns>
@@ -144,7 +144,7 @@
                   <Insets bottom="8.0" />
                </BorderPane.margin>
                <children>
-                  <Label text="Verifica disponibilita aule" textFill="#1e3a5f">
+                  <Label text="Verifica disponibilità aule" textFill="#1e3a5f">
                      <font>
                         <Font name="System Bold" size="15.0" />
                      </font>

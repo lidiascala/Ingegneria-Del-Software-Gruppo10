@@ -134,7 +134,7 @@ public class VistaDocenti {
      * @pre `docenti != null`
      */
     public void mostraDocenti(List<Docente> docenti) {
-        Objects.requireNonNull(docenti, "La lista dei docenti non puo essere nulla.");
+        Objects.requireNonNull(docenti, "La lista dei docenti non può essere nulla.");
         datiTabella.setAll(docenti);
         if (docenti.isEmpty()) {
             etichettaPlaceholder.setText(getTestoRicerca().isEmpty() ? MSG_ARCHIVIO_VUOTO : MSG_NESSUN_RISULTATO);

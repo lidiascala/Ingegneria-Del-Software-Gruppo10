@@ -130,7 +130,7 @@ public class Archivio {
         int maxPartecipanti = prenotazioni.maxPartecipantiNonConcluse(esistente);
         if (capienza >= 1 && capienza < maxPartecipanti) {
             throw new DatiNonValidiException("capienza",
-                    "La capienza non puo essere inferiore ai partecipanti ("
+                    "La capienza non può essere inferiore ai partecipanti ("
                             + maxPartecipanti + ") di una prenotazione in corso o futura");
         }
         DatiArchivio precedente = fotografa();
@@ -327,13 +327,13 @@ public class Archivio {
 
     private void verificaRiferimenti(Prenotazione p) throws DatiNonValidiException, ElementoNonTrovatoException {
         if (p == null) {
-            throw new DatiNonValidiException("prenotazione", "La prenotazione non puo essere nulla");
+            throw new DatiNonValidiException("prenotazione", "La prenotazione non può essere nulla");
         }
         if (p.getAula() == null) {
-            throw new DatiNonValidiException("aula", "L'aula associata alla prenotazione e obbligatoria");
+            throw new DatiNonValidiException("aula", "L'aula associata alla prenotazione è obbligatoria");
         }
         if (p.getDocente() == null) {
-            throw new DatiNonValidiException("docente", "Il docente responsabile della prenotazione e obbligatorio");
+            throw new DatiNonValidiException("docente", "Il docente responsabile della prenotazione è obbligatorio");
         }
         aule.trova(p.getAula().getCodice());
         Docente registrato = docenti.trova(p.getDocente().getEmail());

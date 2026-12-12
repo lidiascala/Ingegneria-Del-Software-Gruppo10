@@ -143,7 +143,7 @@ public class VistaAule {
      */
     public void mostraAule(List<Aula> aule) {
         // @pre aule != null: se è null si ferma subito con un messaggio chiaro.
-        Objects.requireNonNull(aule, "La lista delle aule non puo essere nulla.");
+        Objects.requireNonNull(aule, "La lista delle aule non può essere nulla.");
         // Sostituisce il contenuto della lista osservabile: la tabella si aggiorna da sola.
         datiTabella.setAll(aule);
         // FI4 / FI5: tabella vuota -> messaggio informativo diverso a seconda del caso.
