@@ -6,9 +6,12 @@
 package it.unisa.diem.softeng.gruppo10.prenotazioneaule.controller;
 
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.Archivio;
+import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.ArchivioDanneggiatoException;
+import it.unisa.diem.softeng.gruppo10.prenotazioneaule.model.PersistenzaException;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.finestre.Area;
 import it.unisa.diem.softeng.gruppo10.prenotazioneaule.view.finestre.VistaPrincipale;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @class ControllerPrincipale
@@ -32,21 +35,82 @@ public class ControllerPrincipale {
      * @pre `archivio != null && vista != null && avvisiConfigurazione != null`
      */
     public ControllerPrincipale(Archivio archivio, VistaPrincipale vista, List<String> avvisiConfigurazione) {
-        throw new UnsupportedOperationException("Da implementare");
+        // Salva i riferimenti ricevuti da App. requireNonNull fa rispettare la @pre:
+        // se uno è null il programma si ferma subito con un messaggio chiaro.
+        // Stesso stile dei costruttori di ControllerAule, ControllerDocenti e ControllerPrenotazioni.
+        this.archivio = Objects.requireNonNull(archivio, "L'archivio non può essere nullo.");
+        this.vista = Objects.requireNonNull(vista, "La vista principale non può essere nulla.");
+        this.avvisiConfigurazione = Objects.requireNonNull(
+                avvisiConfigurazione, "La lista degli avvisi non può essere nulla.");
+
+        // Crea i tre controller delle aree. Ognuno riceve lo stesso archivio (il modello è uno solo)
+        // e la propria sotto-vista, presa dalla finestra principale.
+        this.controllerAule = new ControllerAule(archivio, vista.getVistaAule());
+        this.controllerDocenti = new ControllerDocenti(archivio, vista.getVistaDocenti());
+        this.controllerPrenotazioni = new ControllerPrenotazioni(archivio, vista.getVistaPrenotazioni());
+
+        // Registra la reazione al cambio di area: quando l'Addetto passa ad Aule, Docenti
+        // o Prenotazioni, la vista chiama onCambioArea passando l'area scelta.
+        this.vista.setOnCambioArea(this::onCambioArea);
     }
 
     /**
      * @brief Avvia l'applicazione caricando l'archivio, mostrando eventuali avvisi e aprendo la vista principale (`BF1`).
      */
     public void avvia() {
-        throw new UnsupportedOperationException("Da implementare");
+        // FI27: mostra uno alla volta gli eventuali avvisi raccolti dal LettoreConfigurazione
+        // (es. file di configurazione non valido -> uso dei valori predefiniti).
+        for (String messaggio : avvisiConfigurazione) {
+            vista.mostraAvviso(messaggio);
+        }
+
+        // BF1 / FI26: carica l'archivio; la finestra principale si apre solo se si può proseguire
+        // (opt [avvio riuscito] nel diagramma di sequenza 1).
+        if (caricaArchivio()) {
+            vista.mostra();
+        }
     }
 
-    private void caricaArchivio() {
-        throw new UnsupportedOperationException("Da implementare");
+    private boolean caricaArchivio() {
+         String messaggio;
+        try {
+            // FI26.1: se il file non esiste Archivio parte da vuoto da solo;
+            // se esiste ed è integro lo carica. In entrambi i casi si prosegue.
+            archivio.carica();
+            return true;
+        } catch (ArchivioDanneggiatoException e) {
+            // FI26.2: file presente ma corrotto o illeggibile.
+            messaggio = "Il file di archivio risulta danneggiato o illeggibile.";
+        } catch (PersistenzaException e) {
+            // Altro errore di lettura: gestito come il file danneggiato (scelta concordata).
+            messaggio = "Si è verificato un errore durante la lettura del file di archivio.";
+        }
+
+        // Si arriva qui solo se il caricamento è fallito: decide l'Addetto.
+        if (vista.chiediSeProseguireConArchivioVuoto(messaggio)) {
+            // Archivio vuoto in memoria; al primo salvataggio Archivio conserva
+            // una copia del file danneggiato invece di sovrascriverlo e basta.
+            archivio.proseguiDopoDanno();
+            return true;
+        }
+
+        // L'Addetto sceglie di chiudere: il file non viene toccato.
+        vista.chiudi();
+        return false;
     }
+    
 
     private void onCambioArea(Area area) {
-        throw new UnsupportedOperationException("Da implementare");
+        switch (area) {
+            case AULE:
+                controllerAule.aggiornaElenco();
+                break;
+            case DOCENTI:
+                controllerDocenti.aggiornaElenco();
+                break;
+            case PRENOTAZIONI:
+                controllerPrenotazioni.aggiornaElenco();
+                break;
+        }
     }
 }
