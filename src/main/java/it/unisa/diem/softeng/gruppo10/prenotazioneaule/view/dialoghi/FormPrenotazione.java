@@ -29,7 +29,7 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
-import javafx.beans.value.ObservableValue;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -118,9 +118,26 @@ public class FormPrenotazione {
         finestra.setTitle("Nuova prenotazione");
         finestra.setScene(new Scene(radice));
 
-        popolaElenchi();
-        configuraMessaggi(loader);
-        configuraValidazione();
+        preparaCampi(loader);
+
+        // Se cambia l'aula, va ricontrollato anche il numero di posti.
+        ChangeListener<Object> dati = (campo, prima, dopo) -> validaDati();
+        aula.getSelectionModel().selectedIndexProperty().addListener(dati);
+        docente.getSelectionModel().selectedIndexProperty().addListener(dati);
+        tipo.valueProperty().addListener(dati);
+        denominazione.textProperty().addListener(dati);
+        partecipanti.textProperty().addListener(dati);
+
+        // Una modifica al nome dell'attività conserva gli errori sugli orari.
+        ChangeListener<Object> calendario = (campo, prima, dopo) -> validaDateEOre();
+        data.valueProperty().addListener(calendario);
+        oraInizio.textProperty().addListener(calendario);
+        oraFine.textProperty().addListener(calendario);
+        ricorrente.selectedProperty().addListener(calendario);
+        dataTermine.valueProperty().addListener(calendario);
+
+        validaDati();
+        validaDateEOre();
 
         annulla.setOnAction(evento -> finestra.close());
         conferma.setOnAction(evento -> {
@@ -133,8 +150,8 @@ public class FormPrenotazione {
         });
     }
 
-    /** @brief Mantiene la corrispondenza tra indici delle scelte e oggetti del Model. */
-    private void popolaElenchi() {
+    /** @brief Popola gli elenchi e collega i messaggi ai rispettivi campi FXML. */
+    private void preparaCampi(FXMLLoader loader) {
         for (Aula elemento : elencoAule) {
             aula.getItems().add(elemento.getCodice() + " · " + elemento.getNome()
                     + " (" + elemento.getCapienza() + " posti)");
@@ -146,10 +163,7 @@ public class FormPrenotazione {
         }
 
         tipo.getItems().setAll(TipoAttivita.values());
-    }
 
-    /** @brief Collega le chiavi del controller alle etichette FXML e gestisce la ricorrenza. */
-    private void configuraMessaggi(FXMLLoader loader) {
         // Le chiavi sono quelle concordate con Model e Controller.
         String[] campi = {
             "aula", "docente", "tipo", "denominazione", "partecipanti",
@@ -175,45 +189,16 @@ public class FormPrenotazione {
         ricorrente.managedProperty().bind(ricorrente.visibleProperty());
     }
 
-    /** @brief Associa ogni controllo ai soli valori da cui dipende (IU21.1). */
-    private void configuraValidazione() {
-        osserva(() -> errori.get("aula").setText(getAula() == null ? "Seleziona un’aula." : ""),
-                aula.getSelectionModel().selectedIndexProperty());
-        osserva(() -> errori.get("docente").setText(getDocente() == null ? "Seleziona un docente." : ""),
-                docente.getSelectionModel().selectedIndexProperty());
-        osserva(() -> errori.get("tipo").setText(getTipo() == null ? "Seleziona il tipo di attività." : ""),
-                tipo.valueProperty());
-        osserva(() -> errori.get("denominazione").setText(
-                getDenominazione().isEmpty() ? "Inserisci il nome dell’attività." : ""),
-                denominazione.textProperty());
-
-        osserva(this::validaPartecipanti, partecipanti.textProperty(),
-                aula.getSelectionModel().selectedIndexProperty());
-        osserva(this::validaDate, data.valueProperty(), ricorrente.selectedProperty(),
-                dataTermine.valueProperty());
-        osserva(this::validaOrari, oraInizio.textProperty(), oraFine.textProperty(),
-                data.valueProperty());
-        aggiornaConferma();
-    }
-
-    /** @brief Esegue il controllo iniziale e lo ripete quando cambia un valore collegato. */
-    private void osserva(Runnable controllo, ObservableValue<?>... valori) {
-        controllo.run();
-        for (ObservableValue<?> valore : valori) {
-            valore.addListener((osservabile, prima, dopo) -> {
-                erroreGenerale.setText("");
-                dateInConflitto.setText("");
-                errori.get("occorrenze").setText("");
-                controllo.run();
-                aggiornaConferma();
-            });
-        }
-    }
-
-    /** @brief Confronta il numero dei partecipanti con i posti dell'aula scelta. */
-    private void validaPartecipanti() {
-        Label errore = errori.get("partecipanti");
+    /** @brief Controlla le selezioni, il nome dell'attività e il numero di partecipanti. */
+    private void validaDati() {
         Aula scelta = getAula();
+        errori.get("aula").setText(scelta == null ? "Seleziona un’aula." : "");
+        errori.get("docente").setText(getDocente() == null ? "Seleziona un docente." : "");
+        errori.get("tipo").setText(getTipo() == null ? "Seleziona il tipo di attività." : "");
+        errori.get("denominazione").setText(getDenominazione().isEmpty()
+                ? "Inserisci il nome dell’attività." : "");
+
+        Label errore = errori.get("partecipanti");
         try {
             int numero = getPartecipanti();
             if (numero < 1) {
@@ -226,10 +211,26 @@ public class FormPrenotazione {
         } catch (NumberFormatException e) {
             errore.setText("Inserisci un numero intero.");
         }
+        aggiornaConferma();
     }
 
-    /** @brief Controlla il formato HH:mm e l'ordine degli orari. Il Model verifica la fascia configurata. */
-    private void validaOrari() {
+    /** @brief Verifica la ricorrenza e gli orari. Il Model controlla la fascia configurata. */
+    private void validaDateEOre() {
+        LocalDate giorno = getData();
+        errori.get("data").setText(giorno == null ? "Seleziona una data." : "");
+
+        Label erroreTermine = errori.get("dataTermine");
+        LocalDate termine = getDataTermine();
+        if (!isRicorrente()) {
+            erroreTermine.setText("");
+        } else if (termine == null) {
+            erroreTermine.setText("Seleziona il termine della serie.");
+        } else if (giorno != null && termine.toEpochDay() - giorno.toEpochDay() < 7) {
+            erroreTermine.setText("Servono almeno sette giorni dalla prima occorrenza.");
+        } else {
+            erroreTermine.setText("");
+        }
+
         String formato = "Inserisci un orario valido in formato HH:mm.";
         LocalTime inizio = null;
         try {
@@ -246,30 +247,22 @@ public class FormPrenotazione {
         } catch (DateTimeParseException e) {
             errori.get("oraFine").setText(formato);
         }
+        aggiornaConferma();
     }
 
-    /** @brief Controlla la data e la durata minima di una serie settimanale. */
-    private void validaDate() {
-        LocalDate giorno = getData();
-        errori.get("data").setText(giorno == null ? "Seleziona una data." : "");
-
-        Label errore = errori.get("dataTermine");
-        LocalDate termine = getDataTermine();
-        if (!isRicorrente()) {
-            errore.setText("");
-        } else if (termine == null) {
-            errore.setText("Seleziona il termine della serie.");
-        } else if (giorno != null && termine.toEpochDay() - giorno.toEpochDay() < 7) {
-            errore.setText("Servono almeno sette giorni dalla prima occorrenza.");
-        } else {
-            errore.setText("");
-        }
-    }
-
-    /** @brief Abilita la conferma solo con un controller collegato e campi validi. */
+    /** @brief Dopo una modifica, abilita Conferma se i campi sono validi e il controller è collegato. */
     private void aggiornaConferma() {
-        boolean erroriPresenti = errori.values().stream().anyMatch(Label::isVisible);
-        conferma.setDisable(verifica == null || erroriPresenti);
+        erroreGenerale.setText("");
+        dateInConflitto.setText("");
+        errori.get("occorrenze").setText("");
+
+        for (Label errore : errori.values()) {
+            if (errore.isVisible()) {
+                conferma.setDisable(true);
+                return;
+            }
+        }
+        conferma.setDisable(verifica == null);
     }
 
     /**
@@ -469,9 +462,11 @@ public class FormPrenotazione {
         if ("dataTermine".equals(campo) && !isRicorrente()) {
             campo = "data";
         }
-        errori.getOrDefault(campo, erroreGenerale).setText(
-                messaggio == null || messaggio.trim().isEmpty()
-                        ? "Verificare i dati inseriti." : messaggio);
-        aggiornaConferma();
+        Label destinazione = errori.getOrDefault(campo, erroreGenerale);
+        destinazione.setText(messaggio == null || messaggio.trim().isEmpty()
+                ? "Verificare i dati inseriti." : messaggio);
+        if (destinazione != erroreGenerale) {
+            conferma.setDisable(true);
+        }
     }
 }

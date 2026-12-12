@@ -76,36 +76,45 @@ public class FormDocente {
         errori = Arrays.asList(
                 erroreEmail, erroreNome, erroreCognome, erroreGenerale);
 
+        configuraCampi();
+        configuraPulsanti();
+    }
+
+    /** @brief Riserva spazio ai soli messaggi visibili e associa ogni campo al suo errore. */
+    private void configuraCampi() {
         for (Label errore : errori) {
             errore.visibleProperty().bind(errore.textProperty().isNotEmpty());
             errore.managedProperty().bind(errore.visibleProperty());
         }
 
+        osservaCampo(email, erroreEmail);
+        osservaCampo(nome, erroreNome);
+        osservaCampo(cognome, erroreCognome);
+    }
+
+    /** @brief Controlla il campo modificato. Il gestore verifica dominio e unicità. */
+    private void osservaCampo(TextField campo, Label errore) {
+        errore.setText("Campo obbligatorio.");
+        campo.textProperty().addListener((osservabile, prima, dopo) -> {
+            String valore = dopo == null ? "" : dopo.trim();
+            if (valore.isEmpty()) {
+                errore.setText("Campo obbligatorio.");
+            } else if (campo == email && !valore.matches("[^@\\s\\p{Z}]+@[^@\\s\\p{Z}]+")) {
+                errore.setText("Inserire un indirizzo e-mail valido.");
+            } else {
+                errore.setText("");
+            }
+            erroreGenerale.setText("");
+            if (finestra.isShowing()) {
+                finestra.sizeToScene();
+            }
+        });
+    }
+
+    /** @brief Chiude il dialogo dopo l'annullamento o il salvataggio riuscito. */
+    private void configuraPulsanti() {
         annulla.setOnAction(evento -> finestra.close());
-
-        // La forma dell'indirizzo si controlla qui. Dominio e unicità
-        // dipendono dall'archivio e restano di competenza del gestore.
         conferma.setDisable(true);
-        List<TextField> campi = Arrays.asList(email, nome, cognome);
-        for (TextField campo : campi) {
-            Label errore = campo == email ? erroreEmail : campo == nome ? erroreNome : erroreCognome;
-            errore.setText("Campo obbligatorio.");
-            campo.textProperty().addListener((osservabile, prima, dopo) -> {
-                String valore = dopo == null ? "" : dopo.trim();
-                if (valore.isEmpty()) {
-                    errore.setText("Campo obbligatorio.");
-                } else if (campo == email && !valore.matches("[^@\\s\\p{Z}]+@[^@\\s\\p{Z}]+")) {
-                    errore.setText("Inserire un indirizzo e-mail valido.");
-                } else {
-                    errore.setText("");
-                }
-                erroreGenerale.setText("");
-                if (finestra.isShowing()) {
-                    finestra.sizeToScene();
-                }
-            });
-        }
-
         conferma.setOnAction(evento -> {
             erroreGenerale.setText("");
             if (verifica.getAsBoolean()) {
