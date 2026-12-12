@@ -83,13 +83,31 @@ public class FormDocente {
 
         annulla.setOnAction(evento -> finestra.close());
 
-        // Il controller abilita la conferma registrando la verifica.
+        // La forma dell'indirizzo si controlla qui. Dominio e unicità
+        // dipendono dall'archivio e restano di competenza del gestore.
         conferma.setDisable(true);
-        conferma.setOnAction(evento -> {
-            for (Label errore : errori) {
-                errore.setText("");
-            }
+        List<TextField> campi = Arrays.asList(email, nome, cognome);
+        for (TextField campo : campi) {
+            Label errore = campo == email ? erroreEmail : campo == nome ? erroreNome : erroreCognome;
+            errore.setText("Campo obbligatorio.");
+            campo.textProperty().addListener((osservabile, prima, dopo) -> {
+                String valore = dopo == null ? "" : dopo.trim();
+                if (valore.isEmpty()) {
+                    errore.setText("Campo obbligatorio.");
+                } else if (campo == email && !valore.matches("[^@\\s\\p{Z}]+@[^@\\s\\p{Z}]+")) {
+                    errore.setText("Inserire un indirizzo e-mail valido.");
+                } else {
+                    errore.setText("");
+                }
+                erroreGenerale.setText("");
+                if (finestra.isShowing()) {
+                    finestra.sizeToScene();
+                }
+            });
+        }
 
+        conferma.setOnAction(evento -> {
+            erroreGenerale.setText("");
             if (verifica.getAsBoolean()) {
                 confermato = true;
                 finestra.close();
@@ -124,9 +142,7 @@ public class FormDocente {
     public boolean mostra() {
         confermato = false;
 
-        for (Label errore : errori) {
-            errore.setText("");
-        }
+        erroreGenerale.setText("");
 
         finestra.sizeToScene();
         finestra.showAndWait();
@@ -143,7 +159,8 @@ public class FormDocente {
     public void setOnConferma(BooleanSupplier verifica) {
         this.verifica = Objects.requireNonNull(
                 verifica, "La verifica di conferma è obbligatoria.");
-        conferma.setDisable(false);
+        conferma.disableProperty().bind(erroreEmail.visibleProperty()
+                .or(erroreNome.visibleProperty()).or(erroreCognome.visibleProperty()));
     }
 
     /**
@@ -194,6 +211,7 @@ public class FormDocente {
             cognome.requestFocus();
         }
 
-        destinazione.setText(messaggio);
+        destinazione.setText(messaggio == null || messaggio.trim().isEmpty()
+                ? "Verificare i dati inseriti." : messaggio);
     }
 }
