@@ -6,7 +6,7 @@ Il progetto riguarda un’applicazione desktop per la gestione delle aule univer
 
 ## Stato del progetto
 
-**Consegna del 7 dicembre 2026 — Design e design di dettaglio.** Sono disponibili la specifica dei requisiti, i diagrammi UML, gli scheletri Java compilabili e la documentazione Doxygen delle interfacce pubbliche. L’implementazione delle funzionalità e i test automatizzati con JUnit 5 sono previsti per la consegna del **14 dicembre 2026**.
+Versione 1.0.0 — Consegna del 14 dicembre 2026 (Implementazione e testing). L’applicazione desktop JavaFX è completa e include la gestione di aule, docenti, prenotazioni e conflitti, la persistenza locale su file binario, i controller MVC, le interfacce grafiche e i test automatizzati con la suite JUnit 5 (unità, integrazione e prestazioni), oltre alla specifica dei requisiti, ai diagrammi UML e alla documentazione Doxygen.
 
 ## Documentazione
 
@@ -50,7 +50,7 @@ Il progetto utilizza **JDK 8** e **Apache Maven**. Eseguire i comandi dalla cart
 | Eseguire i test disponibili | `mvn test` |
 | Ripetere la build da zero e creare il JAR | `mvn clean verify` |
 
-Il JAR viene generato in `target/`. Con **NetBeans 12.4**, aprire come progetto Maven la cartella che contiene `pom.xml` e selezionare **Build Project**. Nella versione della consegna di design la build verifica la compilazione degli scheletri.
+Il JAR viene generato in `target/`. Con **NetBeans 12.4**, aprire come progetto Maven la cartella che contiene `pom.xml` e selezionare **Clean and Build** e poi **Run** per avviare l’applicazione.
 
 ## Generazione della documentazione con Doxygen
 
