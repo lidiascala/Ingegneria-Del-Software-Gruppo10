@@ -8,6 +8,18 @@ Il progetto riguarda un’applicazione desktop per la gestione delle aule univer
 
 Versione 1.0.0 — Consegna del 14 dicembre 2026 (Implementazione e testing). L’applicazione desktop JavaFX è completa e include la gestione di aule, docenti, prenotazioni e conflitti, la persistenza locale su file binario, i controller MVC, le interfacce grafiche e i test automatizzati con la suite JUnit 5 (unità, integrazione e prestazioni), oltre alla specifica dei requisiti, ai diagrammi UML e alla documentazione Doxygen.
 
+## Gestione delle versioni
+
+Il progetto adotta il **Semantic Versioning** (`MAJOR.MINOR.PATCH`), mantenuto allineato tra `pom.xml` e `Doxyfile`:
+
+| Cifra | Quando aumenta |
+| --- | --- |
+| `MAJOR` | Modifiche incompatibili (*breaking changes*) |
+| `MINOR` | Nuove funzionalità retrocompatibili |
+| `PATCH` | Correzioni di bug |
+
+- **Versione corrente:** `v1.0.0` - prima release completa dell’applicazione desktop JavaFX e della suite di test JUnit 5.
+
 ## Documentazione
 
 | Elaborato | Contenuto |
