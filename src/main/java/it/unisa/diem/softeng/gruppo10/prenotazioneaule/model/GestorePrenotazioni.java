@@ -233,10 +233,17 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * @brief Individua i conflitti di aula e docente per la prenotazione candidata.
-     * @param esclusa Prenotazione originale da escludere durante una modifica,
-     * oppure null durante un inserimento.
-     */
+    * @brief Individua i conflitti di aula e docente
+    *        per la prenotazione candidata.
+    *
+    * @param[in] p Prenotazione candidata da verificare.
+    * @param[in] esclusa Prenotazione originale da escludere
+    *            durante una modifica, oppure null
+    *            durante un inserimento.
+    *
+    * @return Elenco dei conflitti rilevati, vuoto
+    *         se non sono presenti sovrapposizioni.
+    */
     public List<Conflitto> verificaConflitti(Prenotazione p, Prenotazione esclusa) {
         List<Prenotazione> coinvolte = new ArrayList<>();
         boolean aulaOccupata = false;
