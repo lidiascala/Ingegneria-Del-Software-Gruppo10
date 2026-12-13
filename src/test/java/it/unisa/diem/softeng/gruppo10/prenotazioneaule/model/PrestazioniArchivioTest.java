@@ -117,9 +117,17 @@ public class PrestazioniArchivioTest {
                 () -> archivio.getDocenti().cercaPerCognome("Cognome05"));
         assertFalse(docentiCognome.isEmpty());
 
-        List<Docente> docentiEmail = assertTimeout(Duration.ofSeconds(2),
-                () -> archivio.getDocenti().cercaPerEmail("docente050@unisa.it"));
-        assertEquals(1, docentiEmail.size());
+        List<Docente> docentiNome = assertTimeout(
+        Duration.ofSeconds(2),
+        () -> archivio.getDocenti().cercaPerNome("Nome05"));
+
+        assertEquals(10, docentiNome.size());
+
+        List<Docente> emailParziali = assertTimeout(
+                Duration.ofSeconds(2),
+                () -> archivio.getDocenti().cercaPerEmail("docente05"));
+
+        assertEquals(10, emailParziali.size());
 
         List<Prenotazione> elencoPrenotazioni = assertTimeout(Duration.ofSeconds(2),
                 () -> archivio.getPrenotazioni().getElenco());
