@@ -6,11 +6,11 @@ Il progetto riguarda un’applicazione desktop per la gestione delle aule univer
 
 ## Stato del progetto
 
-Versione 1.1.0 — Consegna del 14 dicembre 2026 (Implementazione e testing). L’applicazione desktop JavaFX è completa e include la gestione di aule, docenti, prenotazioni e conflitti, la persistenza locale su file binario, i controller MVC, le interfacce grafiche e i test automatizzati con la suite JUnit 5 (unità, integrazione e prestazioni), oltre alla specifica dei requisiti, ai diagrammi UML e alla documentazione Doxygen.
+Versione 1.1.1 — Consegna del 14 dicembre 2026 (Implementazione e testing). L’applicazione desktop JavaFX è completa e include la gestione di aule, docenti, prenotazioni e conflitti, la persistenza locale su file binario, i controller MVC, le interfacce grafiche e i test automatizzati con la suite JUnit 5 (unità, integrazione e prestazioni), oltre alla specifica dei requisiti, ai diagrammi UML e alla documentazione Doxygen.
 
 ## Gestione delle versioni
 
-Il progetto adotta il **Semantic Versioning** (`MAJOR.MINOR.PATCH`), mantenuto allineato tra `pom.xml` e `Doxyfile`:
+Il progetto adotta il **Semantic Versioning** (`MAJOR.MINOR.PATCH`), mantenuto allineato tra `pom.xml` e `Doxyfile`.
 
 | Cifra | Quando aumenta |
 | --- | --- |
@@ -18,7 +18,7 @@ Il progetto adotta il **Semantic Versioning** (`MAJOR.MINOR.PATCH`), mantenuto a
 | `MINOR` | Nuove funzionalità retrocompatibili |
 | `PATCH` | Correzioni di bug |
 
-- **Versione corrente:** `v1.1.0` – Estensione delle funzionalità di ricerca di aule e docenti, miglioramento dei messaggi di validazione e-mail e aggiornamento della documentazione di progetto.
+- **Versione corrente** `v1.1.1` — Quando l’addetto modifica la data, gli orari o la capienza minima, l’applicazione cancella i risultati della ricerca precedente e richiede una nuova ricerca prima di consentire la prenotazione. Il rilascio include anche l’adeguamento dei file FXML a JavaFX 8 e il completamento della matrice di tracciabilità dei requisiti.
 
 ## Documentazione
 
@@ -30,7 +30,7 @@ Il progetto adotta il **Semantic Versioning** (`MAJOR.MINOR.PATCH`), mantenuto a
 
 ### Consultare i singoli diagrammi
 
-Le tavole in formato SVG possono essere aperte e ingrandite singolarmente:
+Le tavole in formato SVG possono essere aperte e ingrandite singolarmente.
 
 - [Diagrammi dei casi d’uso](documentazione/UML_diagrams/figure)
 - [Diagrammi delle classi](documentazione/progettazione/class_diagrams/figure)
@@ -62,7 +62,7 @@ Il progetto utilizza **JDK 8** e **Apache Maven**. Eseguire i comandi dalla cart
 | Eseguire i test disponibili | `mvn test` |
 | Ripetere la build da zero e creare il JAR | `mvn clean verify` |
 
-Il JAR viene generato in `target/`. Con **NetBeans 12.4**, aprire come progetto Maven la cartella che contiene `pom.xml` e selezionare **Clean and Build** e poi **Run** per avviare l’applicazione.
+Il JAR viene generato in `target/PrenotazioneAule-1.1.1.jar`. Con **NetBeans 12.4**, aprire come progetto Maven la cartella che contiene `pom.xml` e selezionare **Clean and Build** e poi **Run** per avviare l’applicazione.
 
 ## Generazione della documentazione con Doxygen
 
