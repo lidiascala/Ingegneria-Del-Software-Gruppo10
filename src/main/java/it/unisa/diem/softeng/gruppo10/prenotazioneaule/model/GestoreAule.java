@@ -148,8 +148,9 @@ public class GestoreAule {
      */
     public List<Aula> cercaPerCodice(String testo) {
         List<Aula> risultati = new ArrayList<>();
+        String ricerca = testo.toLowerCase(Locale.ROOT);
         for (Aula aula : aule) {
-            if (aula.getCodice().equalsIgnoreCase(testo)) {
+            if (aula.getCodice().toLowerCase(Locale.ROOT).contains(ricerca)) {
                 risultati.add(aula);
                 break;
             }

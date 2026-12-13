@@ -168,7 +168,10 @@ public class GestoreDocenti {
         }
 
         if (!configurazione.isDominioAmmesso(email)) {
-            throw new DatiNonValidiException("email", "Il dominio dell'e-mail non è ammesso.");
+            String esDominio="";
+            if(configurazione.getDominiAmmessi().size()>0)
+                esDominio= "( es. "+configurazione.getDominiAmmessi().iterator().next() +" )";
+            throw new DatiNonValidiException("email", "Il dominio dell'e-mail inserito non è tra quelli ammessi. "+esDominio);
         }
 
         if (!cercaPerEmail(email).isEmpty()) {
