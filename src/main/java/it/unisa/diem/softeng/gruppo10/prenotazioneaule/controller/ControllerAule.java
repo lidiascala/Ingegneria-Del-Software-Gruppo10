@@ -61,7 +61,7 @@ public class ControllerAule {
         } else {
             String criterio = normalizzaCriterio(criterioAttivo);
             if ("codice".equals(criterio)) {
-                elenco = archivio.getAule().cercaPerCodice(testoAttivo);
+                elenco = archivio.getAule().filtraPerCodice(testoAttivo);
             } else if (criterio.startsWith("capienza")) {
                 try {
                     int minima = Integer.parseInt(testoAttivo);

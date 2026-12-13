@@ -105,6 +105,10 @@ public class PrestazioniArchivioTest {
 
         List<Aula> aulePerCodice = assertTimeout(Duration.ofSeconds(2), () -> archivio.getAule().cercaPerCodice("A050"));
         assertEquals(1, aulePerCodice.size());
+        
+        List<Aula> aulePerCodiceParziale = assertTimeout(Duration.ofSeconds(2),() -> archivio.getAule().filtraPerCodice("A05"));
+        assertEquals(10, aulePerCodiceParziale.size());
+
 
         List<Aula> auleCapienti = assertTimeout(Duration.ofSeconds(2),
                 () -> archivio.getAule().cercaPerCapienzaMinima(100));

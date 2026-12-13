@@ -148,9 +148,8 @@ public class GestoreAule {
      */
     public List<Aula> cercaPerCodice(String testo) {
         List<Aula> risultati = new ArrayList<>();
-        String ricerca = testo.toLowerCase(Locale.ROOT);
         for (Aula aula : aule) {
-            if (aula.getCodice().toLowerCase(Locale.ROOT).contains(ricerca)) {
+            if (aula.getCodice().equalsIgnoreCase(testo)) {
                 risultati.add(aula);
                 break;
             }
@@ -158,7 +157,30 @@ public class GestoreAule {
 
         return risultati;
     }
+    
+    /**
+    * @brief Cerca le aule il cui codice contiene `testo` ignorando maiuscole/minuscole
+    *        (es. `F` trova `FI5`, `F2`, `AF1`).
+    *
+    * @param[in] testo Porzione di codice da ricercare.
+    * @return Una `List<Aula>` con tutte le aule corrispondenti (eventualmente vuota).
+    */
 
+    public List<Aula> filtraPerCodice(String testo) {
+        List<Aula> risultati = new ArrayList<>();
+        String ricerca = testo.toLowerCase(Locale.ROOT);
+        for (Aula aula : aule) {
+            if (aula.getCodice().toLowerCase(Locale.ROOT).contains(ricerca)) {
+                risultati.add(aula);
+               
+            }
+        }
+
+        return risultati;
+    }
+    
+    
+    
     /**
      * @brief Cerca le aule con capienza maggiore o uguale al valore minimo indicato (`FI5`).
      *
