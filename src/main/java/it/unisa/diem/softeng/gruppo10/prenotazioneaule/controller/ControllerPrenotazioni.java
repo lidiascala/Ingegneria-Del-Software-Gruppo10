@@ -108,15 +108,47 @@ public class ControllerPrenotazioni {
         }
     }
 
+    /**
+    * @brief Avvia l'inserimento di una prenotazione a partire
+    *        dall'aula selezionata nei risultati della ricerca (IU13.1).
+    *
+    * Verifica la presenza e la correttezza dei dati temporali
+    * prima della precompilazione del form di prenotazione.
+    */
     private void onPrenotaDaDisponibilita() {
         Aula aula = vista.getAulaDisponibileSelezionata();
+
         if (aula == null) {
             vista.mostraErrore("Selezionare un'aula disponibile dall'elenco.");
-            return;
-        }
+           return;
+       }
 
-        apriFormInserimento(aula, vista.getDataRicerca(), vista.getInizioRicerca(), vista.getFineRicerca());
-    }
+       LocalDate data = vista.getDataRicerca();
+       LocalTime inizio = vista.getInizioRicerca();
+       LocalTime fine = vista.getFineRicerca();
+
+       if (data == null) {
+           vista.mostraErroreCampo("data", "Inserire una data valida.");
+           return;
+       }
+
+       if (inizio == null) {
+           vista.mostraErroreCampo("oraInizio", "Inserire un'ora di inizio valida.");
+           return;
+       }
+
+       if (fine == null) {
+           vista.mostraErroreCampo("oraFine", "Inserire un'ora di fine valida.");
+           return;
+       }
+
+       if (!fine.isAfter(inizio)) {
+           vista.mostraErroreCampo("oraFine", "L'ora di fine deve essere successiva all'ora di inizio.");
+           return;
+       }
+
+       apriFormInserimento(aula, data, inizio, fine);
+   }
 
     private void onInserisci() {
         apriFormInserimento(null, null, null, null);
