@@ -86,34 +86,36 @@
   <circle cx="606.58" cy="300.05" r="7.1" fill="#b4d7b5" stroke="#1a1a1a" stroke-width="0.9"/><text x="606.58" y="303.45" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1a1a1a">C</text>
   <text x="618.68" y="303.55" text-anchor="start" font-size="9.8" font-weight="600" fill="#0d0d0d">GestoreAule</text>
   <line x1="476.00" y1="322.05" x2="802.00" y2="322.05" stroke="#1a1a1a" stroke-width="0.85"/>
-  <text x="483.50" y="333.85" font-size="7.65" fill="#121212">~inserisci(aula: Aula) : void</text>
-  <text x="483.50" y="342.90" font-size="7.65" fill="#121212">~modifica(codice: String, nome: String, edificio: String, piano: int,</text>
-  <text x="483.50" y="351.95" font-size="7.65" fill="#121212">  capienza: int) : void</text>
-  <text x="483.50" y="361.00" font-size="7.65" fill="#121212">~rimuovi(codice: String) : Aula</text>
-  <text x="483.50" y="370.05" font-size="7.65" fill="#121212">+trova(codice: String) : Aula</text>
-  <text x="483.50" y="379.10" font-size="7.65" fill="#121212">+getElenco() : List&lt;Aula&gt;</text>
-  <text x="483.50" y="388.15" font-size="7.65" fill="#121212">+cercaPerNome(testo: String) : List&lt;Aula&gt;</text>
-  <text x="483.50" y="397.20" font-size="7.65" fill="#121212">+cercaPerCodice(testo: String) : List&lt;Aula&gt;</text>
-  <text x="483.50" y="406.25" font-size="7.65" fill="#121212">+cercaPerCapienzaMinima(capienza: int) : List&lt;Aula&gt;</text>
-  <text x="483.50" y="415.30" font-size="7.65" fill="#121212">−validaDati(codice: String, nome: String, edificio: String,</text>
-  <text x="483.50" y="424.35" font-size="7.65" fill="#121212">  capienza: int) : void</text>
-  <text x="483.50" y="433.40" font-size="7.65" fill="#121212">~ripristina(aule: List&lt;Aula&gt;) : void</text>
+  <text x="483.50" y="331.35" font-size="7.65" fill="#121212">~inserisci(aula: Aula) : void</text>
+  <text x="483.50" y="339.58" font-size="7.65" fill="#121212">~modifica(codice: String, nome: String, edificio: String, piano: int,</text>
+  <text x="483.50" y="347.80" font-size="7.65" fill="#121212">  capienza: int) : void</text>
+  <text x="483.50" y="356.03" font-size="7.65" fill="#121212">~rimuovi(codice: String) : Aula</text>
+  <text x="483.50" y="364.25" font-size="7.65" fill="#121212">+trova(codice: String) : Aula</text>
+  <text x="483.50" y="372.48" font-size="7.65" fill="#121212">+getElenco() : List&lt;Aula&gt;</text>
+  <text x="483.50" y="380.70" font-size="7.65" fill="#121212">+cercaPerNome(testo: String) : List&lt;Aula&gt;</text>
+  <text x="483.50" y="388.93" font-size="7.65" fill="#121212">+cercaPerCodice(testo: String) : List&lt;Aula&gt;</text>
+  <text x="483.50" y="397.15" font-size="7.65" fill="#121212">+filtraPerCodice(testo: String) : List&lt;Aula&gt;</text>
+  <text x="483.50" y="405.38" font-size="7.65" fill="#121212">+cercaPerCapienzaMinima(capienza: int) : List&lt;Aula&gt;</text>
+  <text x="483.50" y="413.60" font-size="7.65" fill="#121212">−validaDati(codice: String, nome: String, edificio: String,</text>
+  <text x="483.50" y="421.83" font-size="7.65" fill="#121212">  capienza: int) : void</text>
+  <text x="483.50" y="430.05" font-size="7.65" fill="#121212">~ripristina(aule: List&lt;Aula&gt;) : void</text>
   <rect x="818.00" y="288.05" width="308.00" height="142.55" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.05" rx="1"/>
   <line x1="818.00" y1="312.05" x2="1126.00" y2="312.05" stroke="#1a1a1a" stroke-width="0.95"/>
   <circle cx="932.58" cy="300.05" r="7.1" fill="#b4d7b5" stroke="#1a1a1a" stroke-width="0.9"/><text x="932.58" y="303.45" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1a1a1a">C</text>
   <text x="944.68" y="303.55" text-anchor="start" font-size="9.8" font-weight="600" fill="#0d0d0d">GestoreDocenti</text>
   <line x1="818.00" y1="322.05" x2="1126.00" y2="322.05" stroke="#1a1a1a" stroke-width="0.85"/>
-  <text x="825.50" y="333.85" font-size="7.65" fill="#121212">~inserisci(docente: Docente) : void</text>
-  <text x="825.50" y="342.90" font-size="7.65" fill="#121212">~modifica(emailAttuale: String, nome: String, cognome: String,</text>
-  <text x="825.50" y="351.95" font-size="7.65" fill="#121212">  nuovaEmail: String) : void</text>
-  <text x="825.50" y="361.00" font-size="7.65" fill="#121212">~rimuovi(email: String) : Docente</text>
-  <text x="825.50" y="370.05" font-size="7.65" fill="#121212">+trova(email: String) : Docente</text>
-  <text x="825.50" y="379.10" font-size="7.65" fill="#121212">+getElenco() : List&lt;Docente&gt;</text>
-  <text x="825.50" y="388.15" font-size="7.65" fill="#121212">+cercaPerCognome(testo: String) : List&lt;Docente&gt;</text>
-  <text x="825.50" y="397.20" font-size="7.65" fill="#121212">+cercaPerEmail(testo: String) : List&lt;Docente&gt;</text>
-  <text x="825.50" y="406.25" font-size="7.65" fill="#121212">−validaEmail(email: String) : void</text>
-  <text x="825.50" y="415.30" font-size="7.65" fill="#121212">−validaDati(nome: String, cognome: String) : void</text>
-  <text x="825.50" y="424.35" font-size="7.65" fill="#121212">~ripristina(docenti: List&lt;Docente&gt;) : void</text>
+  <text x="825.50" y="331.35" font-size="7.65" fill="#121212">~inserisci(docente: Docente) : void</text>
+  <text x="825.50" y="339.50" font-size="7.65" fill="#121212">~modifica(emailAttuale: String, nome: String, cognome: String,</text>
+  <text x="825.50" y="347.65" font-size="7.65" fill="#121212">  nuovaEmail: String) : void</text>
+  <text x="825.50" y="355.80" font-size="7.65" fill="#121212">~rimuovi(email: String) : Docente</text>
+  <text x="825.50" y="363.95" font-size="7.65" fill="#121212">+trova(email: String) : Docente</text>
+  <text x="825.50" y="372.10" font-size="7.65" fill="#121212">+getElenco() : List&lt;Docente&gt;</text>
+  <text x="825.50" y="380.25" font-size="7.65" fill="#121212">+cercaPerCognome(testo: String) : List&lt;Docente&gt;</text>
+  <text x="825.50" y="388.40" font-size="7.65" fill="#121212">+cercaPerNome(testo: String) : List&lt;Docente&gt;</text>
+  <text x="825.50" y="396.55" font-size="7.65" fill="#121212">+cercaPerEmail(testo: String) : List&lt;Docente&gt;</text>
+  <text x="825.50" y="404.70" font-size="7.65" fill="#121212">−validaEmail(email: String) : void</text>
+  <text x="825.50" y="412.85" font-size="7.65" fill="#121212">−validaDati(nome: String, cognome: String) : void</text>
+  <text x="825.50" y="421.00" font-size="7.65" fill="#121212">~ripristina(docenti: List&lt;Docente&gt;) : void</text>
   <rect x="36.00" y="539.65" width="154.00" height="61.50" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.05" rx="1"/>
   <line x1="36.00" y1="573.65" x2="190.00" y2="573.65" stroke="#1a1a1a" stroke-width="0.95"/>
   <circle cx="73.10" cy="556.65" r="7.1" fill="#b9a5e0" stroke="#1a1a1a" stroke-width="0.9"/><text x="73.10" y="560.05" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1a1a1a">I</text>

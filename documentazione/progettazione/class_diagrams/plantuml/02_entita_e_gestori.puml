@@ -78,6 +78,7 @@ class GestoreAule {
   +getElenco() : List<Aula>
   +cercaPerNome(testo: String) : List<Aula>
   +cercaPerCodice(testo: String) : List<Aula>
+  +filtraPerCodice(testo: String) : List<Aula>
   +cercaPerCapienzaMinima(capienza: int) : List<Aula>
   -validaDati(codice: String, nome: String, edificio: String, capienza: int) : void
   ~ripristina(aule: List<Aula>) : void
@@ -90,6 +91,7 @@ class GestoreDocenti {
   +trova(email: String) : Docente
   +getElenco() : List<Docente>
   +cercaPerCognome(testo: String) : List<Docente>
+  +cercaPerNome(testo: String) : List<Docente>
   +cercaPerEmail(testo: String) : List<Docente>
   -validaEmail(email: String) : void
   -validaDati(nome: String, cognome: String) : void
