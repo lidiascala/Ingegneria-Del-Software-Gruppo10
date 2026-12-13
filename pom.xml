@@ -51,6 +51,19 @@
                 <version>3.2.5</version>
             </plugin>
 
+            <!-- Generazione del JAR eseguibile -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>it.unisa.diem.softeng.gruppo10.prenotazioneaule.App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
