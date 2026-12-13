@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * @class GestoreDocenti
@@ -115,22 +116,64 @@ public class GestoreDocenti {
         return elenco;
     }
 
-    /**
-     * @brief Cerca i docenti il cui cognome contiene `testo` (case-insensitive, `FI10`).
+     /**
+     * @brief Cerca i docenti il cui cognome contiene il testo
+     *        indicato, ignorando maiuscole e minuscole (`FI10`).
      *
-     * @param[in] testo Testo da cercare nel cognome.
-     * @return Una `List<Docente>` ordinata per cognome e nome.
+     * @param[in] testo Sottostringa da cercare nel cognome.
+     * @return Elenco dei docenti corrispondenti ordinato secondo
+     *         `FI9`, oppure l'elenco completo se il testo è vuoto.
      */
     public List<Docente> cercaPerCognome(String testo) {
-        if (testo == null || testo.isEmpty()) {
+        return cerca(testo, Docente::getCognome);
+    }
+
+    /**
+     * @brief Cerca i docenti il cui nome contiene il testo
+     *        indicato, ignorando maiuscole e minuscole (`FI10`).
+     *
+     * @param[in] testo Sottostringa da cercare nel nome.
+     * @return Elenco dei docenti corrispondenti ordinato secondo
+     *         `FI9`, oppure l'elenco completo se il testo è vuoto.
+     */
+    public List<Docente> cercaPerNome(String testo) {
+        return cerca(testo, Docente::getNome);
+    }
+
+    /**
+     * @brief Cerca i docenti la cui e-mail istituzionale contiene
+     *        il testo indicato, ignorando maiuscole e minuscole (`FI10`).
+     *
+     * @param[in] testo Sottostringa da cercare nell'indirizzo e-mail.
+     * @return Elenco dei docenti corrispondenti ordinato secondo
+     *         `FI9`, oppure l'elenco completo se il testo è vuoto.
+     */
+    public List<Docente> cercaPerEmail(String testo) {
+        return cerca(testo, Docente::getEmail);
+    }
+
+    /**
+     * @brief Esegue una ricerca parziale sul campo specificato.
+     *
+     * @param[in] testo Testo da ricercare.
+     * @param[in] campo Funzione che restituisce l'attributo
+     *                  del docente su cui effettuare la ricerca.
+     * @return Elenco ordinato dei docenti corrispondenti.
+     */
+    private List<Docente> cerca(String testo,
+            Function<Docente, String> campo) {
+
+        if (testo == null || testo.trim().isEmpty()) {
             return getElenco();
         }
 
-        String criterio = testo.toLowerCase(Locale.ROOT);
+        String criterio = testo.trim().toLowerCase(Locale.ROOT);
         List<Docente> risultati = new ArrayList<>();
 
         for (Docente docente : docenti) {
-            if (docente.getCognome().toLowerCase(Locale.ROOT).contains(criterio)) {
+            String valore = campo.apply(docente);
+
+            if (valore.toLowerCase(Locale.ROOT).contains(criterio)) {
                 risultati.add(docente);
             }
         }
@@ -138,30 +181,6 @@ public class GestoreDocenti {
         Collections.sort(risultati);
         return risultati;
     }
-
-    /**
-     * @brief Cerca i docenti la cui e-mail coincide con `testo` (case-insensitive, `FI10`).
-     *
-     * @param[in] testo E-mail da ricercare.
-     * @return Una `List<Docente>` contenente l'eventuale risultato.
-     */
-    public List<Docente> cercaPerEmail(String testo) {
-        if (testo == null || testo.isEmpty()) {
-            return getElenco();
-        }
-
-        List<Docente> risultati = new ArrayList<>();
-
-        for (Docente docente : docenti) {
-            if (docente.getEmail().equalsIgnoreCase(testo)) {
-                risultati.add(docente);
-                break;
-            }
-        }
-
-        return risultati;
-    }
-
     private void validaEmail(String email) throws DatiNonValidiException {
         if (email == null || !email.matches("[^@\\s\\p{Z}]+@[^@\\s\\p{Z}]+")) {
             throw new DatiNonValidiException("email", "Il formato dell'e-mail non è valido.");
@@ -174,7 +193,10 @@ public class GestoreDocenti {
             throw new DatiNonValidiException("email", "Il dominio dell'e-mail inserito non è tra quelli ammessi. "+esDominio);
         }
 
-        if (!cercaPerEmail(email).isEmpty()) {
+        // L'unicità riguarda l'indirizzo e-mail completo (ED2.1).
+        if (docenti.stream().anyMatch(
+                docente -> docente.getEmail().equalsIgnoreCase(email))) {
+
             throw new DatiNonValidiException("email", "L'e-mail è già associata a un docente.");
         }
     }
