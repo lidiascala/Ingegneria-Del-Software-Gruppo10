@@ -222,9 +222,9 @@ public class Archivio {
      */
     public void inserisciPrenotazione(Prenotazione p)
             throws DatiNonValidiException, ElementoNonTrovatoException, SovrapposizioneException, PersistenzaException {
-        verificaRiferimenti(p);
+        Prenotazione richiesta = risolviRiferimenti(p);
         DatiArchivio precedente = fotografa();
-        prenotazioni.inserisci(p);
+        prenotazioni.inserisci(richiesta);
         salvaORipristina(precedente);
     }
 
@@ -242,11 +242,12 @@ public class Archivio {
         if (occorrenze == null || occorrenze.isEmpty()) {
             throw new DatiNonValidiException("occorrenze", "La serie deve contenere almeno una prenotazione");
         }
+        List<Prenotazione> richieste = new ArrayList<>(occorrenze.size());
         for (Prenotazione p : occorrenze) {
-            verificaRiferimenti(p);
+            richieste.add(risolviRiferimenti(p));
         }
         DatiArchivio precedente = fotografa();
-        prenotazioni.inserisciTutte(occorrenze);
+        prenotazioni.inserisciTutte(richieste);
         salvaORipristina(precedente);
     }
 
@@ -262,19 +263,19 @@ public class Archivio {
      */
     public void modificaPrenotazione(Prenotazione originale, Prenotazione nuova)
             throws ElementoNonTrovatoException, DatiNonValidiException, SovrapposizioneException, PersistenzaException {
-        verificaRiferimenti(nuova);
-        Prenotazione daSalvare = nuova;
+        Prenotazione richiesta = risolviRiferimenti(nuova);
+        Prenotazione daSalvare = richiesta;
         if (originale != null) {
             daSalvare = new Prenotazione(
                     originale.getId(),
-                    nuova.getAula(),
-                    nuova.getDocente(),
-                    nuova.getTipo(),
-                    nuova.getDenominazione(),
-                    nuova.getPartecipanti(),
-                    nuova.getData(),
-                    nuova.getOraInizio(),
-                    nuova.getOraFine());
+                    richiesta.getAula(),
+                    richiesta.getDocente(),
+                    richiesta.getTipo(),
+                    richiesta.getDenominazione(),
+                    richiesta.getPartecipanti(),
+                    richiesta.getData(),
+                    richiesta.getOraInizio(),
+                    richiesta.getOraFine());
             daSalvare.setSerie(originale.getIdSerie(), originale.getDataTermineSerie());
         }
         DatiArchivio precedente = fotografa();
@@ -325,7 +326,19 @@ public class Archivio {
         return calcolatoreAlternative.calcola(richiesta, conflittoData, esclusa);
     }
 
-    private void verificaRiferimenti(Prenotazione p) throws DatiNonValidiException, ElementoNonTrovatoException {
+    /**
+     * @brief Verifica il docente e associa alla richiesta l'aula registrata.
+     *
+     * GestorePrenotazioni controlla così la capienza attuale (FI24) anche
+     * quando la richiesta contiene una copia dell'aula con dati superati.
+     *
+     * @param[in] p Prenotazione da verificare.
+     * @return Prenotazione con l'aula registrata, lo stesso ID e gli stessi dati di serie.
+     * @throws DatiNonValidiException Se mancano la prenotazione, l'aula o il docente.
+     * @throws ElementoNonTrovatoException Se l'aula o il docente non risultano in archivio.
+     */
+    private Prenotazione risolviRiferimenti(Prenotazione p)
+            throws DatiNonValidiException, ElementoNonTrovatoException {
         if (p == null) {
             throw new DatiNonValidiException("prenotazione", "La prenotazione non può essere nulla");
         }
@@ -335,11 +348,17 @@ public class Archivio {
         if (p.getDocente() == null) {
             throw new DatiNonValidiException("docente", "Il docente responsabile della prenotazione è obbligatorio");
         }
-        aule.trova(p.getAula().getCodice());
+        Aula aulaRegistrata = aule.trova(p.getAula().getCodice());
         Docente registrato = docenti.trova(p.getDocente().getEmail());
         if (!registrato.getId().equals(p.getDocente().getId())) {
             throw new ElementoNonTrovatoException(p.getDocente().getEmail());
         }
+
+        // Il solo codice non distingue due istanze con capienze diverse.
+        if (p.getAula() == aulaRegistrata) {
+            return p;
+        }
+        return p.conAula(aulaRegistrata);
     }
 
     private void salvaORipristina(DatiArchivio precedente) throws PersistenzaException {

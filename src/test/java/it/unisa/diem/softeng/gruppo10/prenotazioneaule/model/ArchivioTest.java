@@ -480,4 +480,31 @@ public class ArchivioTest {
         assertEquals("Esame Finale", salvata.getDenominazione());
         assertEquals(35, salvata.getPartecipanti());
     }
+
+    /**
+     * @brief Verifica che la capienza utilizzata sia quella
+     *        dell'aula registrata in archivio (FI24).
+     */
+    @Test
+    public void inserimentoRifiutaPartecipantiOltreLaCapienzaRegistrata()
+            throws Exception {
+
+        preparaBase();
+
+        Aula copia = new Aula(
+                "P1", "Aula P1", "Edificio F", 0, 100);
+
+        Prenotazione richiesta = creaPrenotazione(
+                copia, docenteRossi, dataFutura, 9, 11, 51);
+
+        int salvataggi = persistenza.conteggioSalvataggi;
+
+        DatiNonValidiException errore = assertThrows(
+                DatiNonValidiException.class,
+                () -> archivio.inserisciPrenotazione(richiesta));
+
+        assertEquals("partecipanti", errore.getCampo());
+        assertTrue(archivio.getPrenotazioni().getElenco().isEmpty());
+        assertEquals(salvataggi, persistenza.conteggioSalvataggi);
+    }
 }
