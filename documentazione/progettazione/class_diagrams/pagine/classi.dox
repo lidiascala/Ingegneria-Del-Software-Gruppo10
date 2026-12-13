@@ -1,6 +1,8 @@
 /**
  * @mainpage Prenotazione Aule — Diagrammi delle classi
  * 
+ * Per facilitare la lettura dei diagrammi sono stati omessi alcuni metodi privati di supporto.
+ *
  * @section tavola1 1. Panoramica MVC
  * 
  * @image html 01_panoramica_mvc.svg "Panoramica MVC" width=100%
@@ -15,6 +17,12 @@
  * @image html 02_entita_e_gestori.svg "Model — Entità e gestori" width=100%
  * 
  * 
+ * @par Ricerca di aule e docenti · FI5, FI10
+ * GestoreAule usa filtraPerCodice() per la ricerca parziale e cercaPerCodice()
+ * per la corrispondenza esatta. GestoreDocenti consente la ricerca parziale
+ * per cognome, nome o e-mail tramite cercaPerCognome(), cercaPerNome() e
+ * cercaPerEmail(). Le ricerche ignorano le differenze tra maiuscole e minuscole.
+ *
  * @par Entità e identità · FI7, FI17, FI18
  * Ogni prenotazione ha un’aula e un docente. I nuovi costruttori package-private
  * con id: UUID permettono a copiaProfonda() e sostituisci() di preservare

@@ -105,6 +105,10 @@ public class PrestazioniArchivioTest {
 
         List<Aula> aulePerCodice = assertTimeout(Duration.ofSeconds(2), () -> archivio.getAule().cercaPerCodice("A050"));
         assertEquals(1, aulePerCodice.size());
+        
+        List<Aula> aulePerCodiceParziale = assertTimeout(Duration.ofSeconds(2),() -> archivio.getAule().filtraPerCodice("A05"));
+        assertEquals(10, aulePerCodiceParziale.size());
+
 
         List<Aula> auleCapienti = assertTimeout(Duration.ofSeconds(2),
                 () -> archivio.getAule().cercaPerCapienzaMinima(100));
@@ -117,9 +121,17 @@ public class PrestazioniArchivioTest {
                 () -> archivio.getDocenti().cercaPerCognome("Cognome05"));
         assertFalse(docentiCognome.isEmpty());
 
-        List<Docente> docentiEmail = assertTimeout(Duration.ofSeconds(2),
-                () -> archivio.getDocenti().cercaPerEmail("docente050@unisa.it"));
-        assertEquals(1, docentiEmail.size());
+        List<Docente> docentiNome = assertTimeout(
+        Duration.ofSeconds(2),
+        () -> archivio.getDocenti().cercaPerNome("Nome05"));
+
+        assertEquals(10, docentiNome.size());
+
+        List<Docente> emailParziali = assertTimeout(
+                Duration.ofSeconds(2),
+                () -> archivio.getDocenti().cercaPerEmail("docente05"));
+
+        assertEquals(10, emailParziali.size());
 
         List<Prenotazione> elencoPrenotazioni = assertTimeout(Duration.ofSeconds(2),
                 () -> archivio.getPrenotazioni().getElenco());

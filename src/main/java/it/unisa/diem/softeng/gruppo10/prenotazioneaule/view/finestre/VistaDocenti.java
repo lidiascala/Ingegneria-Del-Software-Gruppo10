@@ -33,6 +33,7 @@ public class VistaDocenti {
 
     private static final String FXML_FILE = "VistaDocenti.fxml";
     private static final String CRITERIO_COGNOME = "Cognome";
+    private static final String CRITERIO_NOME = "Nome";
     private static final String CRITERIO_EMAIL = "E-mail";
     private static final String MSG_ARCHIVIO_VUOTO = "Nessun docente presente in archivio.";
     private static final String MSG_NESSUN_RISULTATO = "Nessun docente soddisfa il criterio di ricerca.";
@@ -89,30 +90,35 @@ public class VistaDocenti {
     }
 
     private void inizializzaControlli() {
-        comboCriterio.getItems().setAll(CRITERIO_COGNOME, CRITERIO_EMAIL);
-        comboCriterio.setValue(CRITERIO_COGNOME);
+        comboCriterio.getItems().setAll(
+                CRITERIO_COGNOME,
+                CRITERIO_NOME,
+                CRITERIO_EMAIL);
 
+        comboCriterio.setValue(CRITERIO_COGNOME);
         tabellaDocenti.setItems(datiTabella);
         tabellaDocenti.setPlaceholder(etichettaPlaceholder);
         tabellaDocenti.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
-
         colCognome.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCognome()));
         colNome.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNome()));
         colEmail.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEmail()));
-
         tabellaDocenti.getSelectionModel().selectedItemProperty().addListener((obs, vecchio, nuovo) -> {
-            boolean nessunaSelezione = (nuovo == null);
+
+            boolean nessunaSelezione = nuovo == null;
+
             btnModifica.setDisable(nessunaSelezione);
             btnElimina.setDisable(nessunaSelezione);
         });
 
-        comboCriterio.setOnAction(e -> aggiornaSuggerimentoRicerca());
+        aggiornaSuggerimentoRicerca();
+
+        comboCriterio.valueProperty().addListener((obs, prima, dopo) -> aggiornaSuggerimentoRicerca());
         campoRicerca.setOnAction(e -> VistaPrincipale.esegui(onCerca));
         btnCerca.setOnAction(e -> VistaPrincipale.esegui(onCerca));
+
         btnRimuoviCriterio.setOnAction(e -> {
             campoRicerca.clear();
             comboCriterio.setValue(CRITERIO_COGNOME);
-            aggiornaSuggerimentoRicerca();
             VistaPrincipale.esegui(onRimuoviCriterio);
         });
 
@@ -122,11 +128,16 @@ public class VistaDocenti {
     }
 
     private void aggiornaSuggerimentoRicerca() {
-        campoRicerca.setPromptText(CRITERIO_EMAIL.equals(comboCriterio.getValue())
-                ? "Inserisci e-mail istituzionale..."
-                : "Inserisci cognome del docente...");
+        String criterio = getCriterioRicerca();
+        if (CRITERIO_NOME.equals(criterio)) {
+            campoRicerca.setPromptText("Nome anche parziale...");
+        } else if (CRITERIO_EMAIL.equals(criterio)) {
+            campoRicerca.setPromptText("E-mail anche parziale...");
+        } else {
+            campoRicerca.setPromptText("Cognome anche parziale...");
+        }
     }
-
+    
     /**
      * @brief Aggiorna la tabella visualizzando l'elenco dei docenti fornito (`FI9`, `IU11`).
      *
@@ -143,14 +154,16 @@ public class VistaDocenti {
     }
 
     /**
-     * @brief Restituisce il criterio di ricerca selezionato per i docenti (`FI10`, `IU12`).
-     *
-     * @return Nome del criterio scelto (cognome o e-mail istituzionale).
-     */
+    * @brief Restituisce il criterio di ricerca selezionato
+    *        per i docenti (`FI10`, `IU12`).
+    *
+    * @return Nome del criterio scelto
+    *         (cognome, nome o e-mail istituzionale).
+    */
     public String getCriterioRicerca() {
-        String valore = comboCriterio.getValue();
-        return valore != null ? valore : CRITERIO_COGNOME;
-    }
+       String valore = comboCriterio.getValue();
+       return valore != null ? valore : CRITERIO_COGNOME;
+    }    
 
     /**
      * @brief Restituisce il testo inserito nella barra di ricerca docenti (`IU12`).

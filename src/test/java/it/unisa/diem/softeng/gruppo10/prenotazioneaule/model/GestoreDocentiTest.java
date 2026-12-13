@@ -219,15 +219,91 @@ public class GestoreDocentiTest {
         assertTrue(gestore.cercaPerCognome("Bianchi").isEmpty());
     }
 
-    @Test
-    public void cercaPerEmailRichiedeLaCorrispondenzaCompleta() throws Exception {
-        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
-        gestore.inserisci(anna);
+    /**
+ * @brief Verifica la ricerca parziale e completa per e-mail,
+ *        ignorando maiuscole e minuscole e rispettando
+ *        l'ordinamento dei risultati (`FI9`, `FI10`).
+ */
+@Test
+public void cercaPerEmailTrovaTutteLeCorrispondenzeInOrdine()
+        throws Exception {
 
-        assertEquals(Collections.singletonList(anna),
-                gestore.cercaPerEmail("ANNA.ROSSI@UNISA.IT"));
-        assertTrue(gestore.cercaPerEmail("anna.rossi").isEmpty());
-        assertTrue(gestore.cercaPerEmail("assente@unisa.it").isEmpty());
+    Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+    Docente luca = new Docente(
+            "luca.rossi@unisa.it", "Luca", "Rossi");
+
+    gestore.inserisci(luca);
+    gestore.inserisci(anna);
+
+    assertEquals(Arrays.asList(anna, luca),
+            gestore.cercaPerEmail("OSSİ@".replace('İ', 'I')));
+
+    assertEquals(Collections.singletonList(anna),
+            gestore.cercaPerEmail("anna.rossi"));
+
+    assertEquals(Collections.singletonList(anna),
+            gestore.cercaPerEmail("ANNA.ROSSI@UNISA.IT"));
+
+    assertTrue(gestore.cercaPerEmail("assente").isEmpty());
+
+    assertEquals(gestore.getElenco(),
+            gestore.cercaPerEmail(""));
+}
+
+/**
+ * @brief Verifica la ricerca parziale per nome,
+ *        l'ordinamento per cognome e la gestione
+ *        dei criteri vuoti (`FI9`, `FI10`).
+ */
+@Test
+public void cercaPerNomeFiltraSoloIlNomeEOrdinaPerCognome()
+        throws Exception {
+
+    Docente mario = new Docente(
+            "mario@unisa.it", "Mario", "Verdi");
+
+    Docente maria = new Docente(
+            "maria@unisa.it", "Maria", "Rossi");
+
+    gestore.inserisci(mario);
+    gestore.inserisci(maria);
+
+    gestore.inserisci(new Docente(
+            "luca.mari@unisa.it", "Luca", "Mari"));
+
+    assertEquals(Arrays.asList(maria, mario),
+            gestore.cercaPerNome("aRI"));
+
+    assertTrue(gestore.cercaPerNome("Eva").isEmpty());
+
+    assertEquals(gestore.getElenco(),
+            gestore.cercaPerNome("  "));
+}
+
+    /**
+     * @brief Verifica che l'identificazione del docente
+     *        e il controllo dei duplicati utilizzino
+     *        l'indirizzo e-mail completo (`ED2.1`).
+     */
+    @Test
+    public void identificazioneEDuplicatiUsanoSoloEmailCompleta()
+            throws Exception {
+
+        Docente anna = new Docente(EMAIL, "Anna", "Rossi");
+
+        Docente luca = new Docente(
+                "rossi@unisa.it", "Luca", "Rossi");
+
+        gestore.inserisci(anna);
+        gestore.inserisci(luca);
+
+        assertEquals(Arrays.asList(anna, luca),
+                gestore.cercaPerEmail("rossi@unisa.it"));
+
+        assertSame(luca, gestore.trova("ROSSI@UNISA.IT"));
+
+        assertThrows(ElementoNonTrovatoException.class,
+                () -> gestore.trova("rossi"));
     }
 
     @Test
