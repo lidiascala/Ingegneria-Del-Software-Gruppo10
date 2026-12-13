@@ -42,6 +42,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import javafx.beans.value.ChangeListener;
 
 /**
  * @class VistaPrenotazioni
@@ -217,37 +218,59 @@ public class VistaPrenotazioni {
     }
 
     private void configuraEventi() {
-        tabellaPrenotazioni.getSelectionModel().selectedItemProperty().addListener((obs, vecchia, nuova) -> {
-            boolean nessuna = (nuova == null);
-            btnModifica.setDisable(nessuna);
-            btnElimina.setDisable(nessuna);
-        });
-        tabellaDisponibili.getSelectionModel().selectedItemProperty().addListener(
-                (obs, vecchia, nuova) -> btnPrenotaDisponibile.setDisable(nuova == null)
-        );
+        tabellaPrenotazioni.getSelectionModel()
+                .selectedItemProperty().addListener((obs, vecchia, nuova) -> {
+                    boolean nessuna = (nuova == null);
+                    btnModifica.setDisable(nessuna);
+                    btnElimina.setDisable(nessuna);
+                });
 
-        btnFiltra.setOnAction(e -> VistaPrincipale.esegui(onFiltra));
+        tabellaDisponibili.getSelectionModel()
+                .selectedItemProperty().addListener((obs, vecchia, nuova) -> {
+                    btnPrenotaDisponibile.setDisable(nuova == null);
+                });
+
+        btnFiltra.setOnAction(e ->
+                VistaPrincipale.esegui(onFiltra));
+
         btnRimuoviFiltri.setOnAction(e -> {
             comboFiltroAula.setValue(null);
             comboFiltroDocente.setValue(null);
             VistaPrincipale.esegui(onRimuoviFiltri);
         });
+
         btnInserisci.setOnAction(e -> VistaPrincipale.esegui(onInserisci));
         btnModifica.setOnAction(e -> VistaPrincipale.esegui(onModifica));
         btnElimina.setOnAction(e -> VistaPrincipale.esegui(onCancella));
 
         Runnable avviaRicerca = () -> {
             pulisciErroriCampi();
+
             if (verificaFormatoRicerca()) {
                 VistaPrincipale.esegui(onCercaDisponibili);
             }
         };
+
         btnCercaDisponibili.setOnAction(e -> avviaRicerca.run());
         campoInizioRicerca.setOnAction(e -> avviaRicerca.run());
         campoFineRicerca.setOnAction(e -> avviaRicerca.run());
         campoCapienzaRicerca.setOnAction(e -> avviaRicerca.run());
         btnPrenotaDisponibile.setOnAction(e -> VistaPrincipale.esegui(onPrenotaDaDisponibilita));
 
+        // I risultati sono validi soltanto per i criteri
+        // utilizzati nell'ultima ricerca effettuata.
+        ChangeListener<String> modificaCriteri = (obs, prima, dopo) -> {
+            tabellaDisponibili.getSelectionModel().clearSelection();
+            datiDisponibili.clear();
+            placeholderDisponibili.setText(MSG_DISPONIBILITA_INIZIALE);
+        };
+
+        pickerDataRicerca.getEditor().textProperty().addListener(modificaCriteri);
+        campoInizioRicerca.textProperty().addListener(modificaCriteri);
+        campoFineRicerca.textProperty().addListener(modificaCriteri);
+        campoCapienzaRicerca.textProperty().addListener(modificaCriteri);
+
+        // Rimuove l'errore relativo al campo modificato.
         pickerDataRicerca.getEditor().textProperty().addListener((o, v, n) -> pulisciErrore(pickerDataRicerca, errData));
         campoInizioRicerca.textProperty().addListener((o, v, n) -> pulisciErrore(campoInizioRicerca, errInizio));
         campoFineRicerca.textProperty().addListener((o, v, n) -> pulisciErrore(campoFineRicerca, errFine));
