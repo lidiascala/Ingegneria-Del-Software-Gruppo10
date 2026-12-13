@@ -141,7 +141,7 @@ public class GestoreAule {
     }
 
     /**
-     * @brief Cerca le aule il cui codice coincide con `testo` ignorando maiuscole/minuscole (`FI5`).
+     * @brief Cerca l'aula il cui codice coincide con `testo` ignorando maiuscole/minuscole (`FI1`, `ED1.1`).
      *
      * @param[in] testo Codice da ricercare.
      * @return Una `List<Aula>` contenente l'eventuale aula trovata (o vuota).
@@ -157,25 +157,27 @@ public class GestoreAule {
 
         return risultati;
     }
-    
-    /**
-    * @brief Cerca le aule il cui codice contiene `testo` ignorando maiuscole/minuscole
-    *        (es. `F` trova `FI5`, `F2`, `AF1`).
-    *
-    * @param[in] testo Porzione di codice da ricercare.
-    * @return Una `List<Aula>` con tutte le aule corrispondenti (eventualmente vuota).
-    */
 
+    /**
+     * @brief Cerca le aule il cui codice contiene `testo` ignorando maiuscole/minuscole (`FI5`).
+     *
+     * @param[in] testo Porzione di codice da ricercare (es. `F` trova `FI5`, `F2`, `AF1`).
+     * @return Una `List<Aula>` ordinata come in `getElenco()`.
+     */
     public List<Aula> filtraPerCodice(String testo) {
         List<Aula> risultati = new ArrayList<>();
+        if (testo == null) {
+            return risultati;
+        }
+
         String ricerca = testo.toLowerCase(Locale.ROOT);
         for (Aula aula : aule) {
             if (aula.getCodice().toLowerCase(Locale.ROOT).contains(ricerca)) {
                 risultati.add(aula);
-               
             }
         }
 
+        Collections.sort(risultati);
         return risultati;
     }
     
