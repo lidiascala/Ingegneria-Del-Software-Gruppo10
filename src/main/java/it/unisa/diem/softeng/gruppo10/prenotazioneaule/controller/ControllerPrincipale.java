@@ -67,6 +67,7 @@ public class ControllerPrincipale {
         // BF1 / FI26: carica l'archivio; la finestra principale si apre solo se si può proseguire
         // (opt [avvio riuscito] nel diagramma di sequenza 1).
         if (caricaArchivio()) {
+            controllerAule.aggiornaElenco();
             vista.mostra();
         }
     }
