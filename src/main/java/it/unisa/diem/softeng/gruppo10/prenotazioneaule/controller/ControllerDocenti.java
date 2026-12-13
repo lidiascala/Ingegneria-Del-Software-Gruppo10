@@ -50,27 +50,45 @@ public class ControllerDocenti {
     }
 
     /**
-     * @brief Ricarica l'elenco dei docenti applicando i criteri attivi e ripristinando la selezione (`IU2`, `IU11`).
-     */
+    * @brief Ricarica l'elenco dei docenti applicando
+    *        i criteri di ricerca attivi e ripristinando
+    *        la selezione (`IU2`, `IU11`, `IU12`).
+    */
     public void aggiornaElenco() {
+
         Docente selezionato = vista.getDocenteSelezionato();
-        UUID idSelezionato = selezionato != null ? selezionato.getId() : null;
+
+        UUID idSelezionato = selezionato != null
+               ? selezionato.getId()
+               : null;
 
         List<Docente> elenco;
-        if (!ricercaAttiva || testoAttivo == null || testoAttivo.isEmpty()) {
-            elenco = archivio.getDocenti().getElenco();
-        } else {
-            String criterio = normalizzaCriterio(criterioAttivo);
-            if ("email".equals(criterio) || "e-mail".equals(criterio) || criterio.contains("mail")) {
-                elenco = archivio.getDocenti().cercaPerEmail(testoAttivo);
-            } else {
-                elenco = archivio.getDocenti().cercaPerCognome(testoAttivo);
-            }
-        }
 
-        vista.mostraDocenti(elenco);
-        vista.ripristinaSelezione(idSelezionato);
-    }
+        if (!ricercaAttiva || testoAttivo == null || testoAttivo.isEmpty()) {
+
+           elenco = archivio.getDocenti().getElenco();
+
+        } else {
+
+            String criterio = normalizzaCriterio(criterioAttivo);
+
+            if ("nome".equals(criterio)) {
+
+                elenco = archivio.getDocenti().cercaPerNome(testoAttivo);
+
+            } else if (criterio.contains("mail")) {
+
+               elenco = archivio.getDocenti().cercaPerEmail(testoAttivo);
+
+            } else {
+
+               elenco = archivio.getDocenti().cercaPerCognome(testoAttivo);
+           }
+       }
+
+       vista.mostraDocenti(elenco);
+       vista.ripristinaSelezione(idSelezionato);
+   }
 
     private void onCerca() {
         String criterio = vista.getCriterioRicerca();
